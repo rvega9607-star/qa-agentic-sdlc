@@ -25,7 +25,7 @@ const identifier = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 
 export function phaseIncident(receipt: string, phase: Phase, outcome: string): LearningIncident | undefined {
   if (!hash.test(receipt) || !phases.includes(phase)) throw new Error('Invalid incident receipt or phase');
-  if (outcome === 'accepted') return undefined;
+  if (outcome === 'accepted' || (phase === 'author' && outcome === 'manual-complete')) return undefined;
   const known = incidentOutcomes.find((value) => value === outcome);
   if (!known) throw new Error('Unknown incident outcome');
   return Object.freeze({ version: 1, receipt, phase, outcome: known });

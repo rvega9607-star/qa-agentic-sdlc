@@ -1,3 +1,4 @@
+import { design } from './case-design-fixture.ts';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -56,8 +57,24 @@ test('supervised path checks owner and candidate, restricts worker effects and j
     criteria: ['AC1'],
     requested: 1,
     cases: [
-      { id: 'C1', kind: 'functional', criteria: ['AC1'], intentKey: 'save', expected: 'Saved' },
-      { id: 'E1', kind: 'e2e', criteria: ['AC1'], intentKey: 'reopen', expected: 'Still saved' },
+      {
+        design,
+        automationScore: 100,
+        id: 'C1',
+        kind: 'functional',
+        criteria: ['AC1'],
+        intentKey: 'save',
+        expected: 'Saved',
+      },
+      {
+        design,
+        automationScore: 100,
+        id: 'E1',
+        kind: 'e2e',
+        criteria: ['AC1'],
+        intentKey: 'reopen',
+        expected: 'Still saved',
+      },
     ],
   };
   const source = { provider: 'spec', project: 'demo', key: 'D1', revision: '1' };

@@ -55,10 +55,11 @@ export const owners: Record<Phase, readonly Agent[]> = {
   learn: ['learner'],
 };
 
-export type PhaseOutcome = 'accepted' | 'product-defect' | 'failed' | 'needs-clarification';
+export type PhaseOutcome = 'accepted' | 'product-defect' | 'failed' | 'needs-clarification' | 'manual-complete';
 export type Next = Phase | 'blocked' | 'closed';
 export type RecoveryRoute = 'author' | 'intake' | 'explore' | 'local' | 'ci' | 'final-local' | 'blocked';
 export function nextPhase(current: Phase, outcome: PhaseOutcome): Next {
+  if (outcome === 'manual-complete') return current === 'author' ? 'closed' : 'blocked';
   if (outcome === 'needs-clarification' || outcome === 'product-defect') return 'blocked';
   if (outcome === 'failed') {
     if (current === 'review') return 'author';

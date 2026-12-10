@@ -16,6 +16,7 @@ export interface ManualScope {
   contextHash: string;
 }
 export interface ManualPlan {
+  automationIds?: readonly string[];
   workspace: string;
   scope: ManualScope;
   caseIds: string[];
@@ -337,10 +338,11 @@ export async function openCodingPacket(plan: ManualPlan, reference: ManualRefere
       ledger.close();
     }
   }
-  const byId = new Map(index.cases.map((entry) => [entry.caseId, entry]));
+  const allowed = new Set(plan.automationIds ?? plan.caseIds);
+  const byId = new Map(index.cases.filter((entry) => allowed.has(entry.caseId)).map((entry) => [entry.caseId, entry]));
   return {
     reference: { ...reference },
-    caseIds: [...plan.caseIds],
+    caseIds: [...byId.keys()],
     async readCase(id) {
       const entry = byId.get(id);
       if (!entry) throw new Error('Case is outside the approved manual plan');

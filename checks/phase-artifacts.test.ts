@@ -1,3 +1,4 @@
+import { design } from './case-design-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
@@ -58,8 +59,24 @@ test('case acceptance is tied to the signed plan, exact source criteria and case
     requested: 1,
     criteria: ['AC-1'],
     cases: [
-      { id: 'C1', kind: 'functional', criteria: ['AC-1'], intentKey: 'validate', expected: 'Valid' },
-      { id: 'E1', kind: 'e2e', criteria: ['AC-1'], intentKey: 'persist', expected: 'Saved' },
+      {
+        design,
+        automationScore: 100,
+        id: 'C1',
+        kind: 'functional',
+        criteria: ['AC-1'],
+        intentKey: 'validate',
+        expected: 'Valid',
+      },
+      {
+        design,
+        automationScore: 100,
+        id: 'E1',
+        kind: 'e2e',
+        criteria: ['AC-1'],
+        intentKey: 'persist',
+        expected: 'Saved',
+      },
     ],
   };
   const e = decision('cases', digest(JSON.stringify(plan)));

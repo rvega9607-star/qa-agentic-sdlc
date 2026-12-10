@@ -20,3 +20,5 @@ Case IDs, criterion links, expected outcomes, residual risk and pointers to reus
 `source.read`, `catalog.read`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+Create every case with the [automation assessment](../../docs/automation-assessment.md). Compute and record its score when drafting the case. Return an untestable source to intake and record manual coverage for any case outside the automation band.
