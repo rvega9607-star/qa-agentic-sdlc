@@ -11,6 +11,8 @@ Turn recurring, confirmed failures into evaluated improvements.
 
 Group incidents by signature and cause. Check for existing rules. Reproduce the issue with an anonymized case and evaluate the candidate rule on a fixed set including negative controls. Record false positives and a rollback revision.
 
+Consume sanitized failed and blocked receipts, including stories that never reached deployment. Compare versioned skill changes on blinded held-out stories with the [paired evaluation](../../docs/skill-evaluation.md). Report all-role tokens and both false block and false approval counts.
+
 **Deliverable**
 
 A versioned LearningProposal with the cause, example, measurements, owner and review date. The owner approves promotion.
