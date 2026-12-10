@@ -15,6 +15,8 @@ Read the case plan and use an isolated test profile. For each case record the in
 
 A ManualHandoff per case with steps, locators, application effects, dataset recipe, cleanup state and anything blocking automation.
 
+Return each sanitized observation to the orchestrator's `observeCase` callback immediately after cleanup. The broker writes it to [private manual memory](../../docs/manual-handoffs.md) and seals the case index. Give the next agent the verified index reference. A summary inside a conversation cannot complete this handoff.
+
 **Candidate capabilities**
 
 `browser.observe`, `browser.interact`, `data.owned`

@@ -15,6 +15,8 @@ Start with the manual handoff and search existing specs, page objects, component
 
 A candidate diff, links from case IDs to specs, matching docs and a cleanup verification plan.
 
+Start from the verified [manual packet](../../docs/manual-handoffs.md) passed to the authoring phase. Use `packet.readCase(caseId)` for the case being scripted. Reuse the observed locators, outcomes and fixture recipe. If the reference is stale or an observation is missing, return the gap to the owner before further exploration.
+
 **Candidate capabilities**
 
 `repo.read`, `patch.draft`
