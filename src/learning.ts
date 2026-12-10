@@ -52,6 +52,14 @@ export async function recordIncident(workspace: string, event: LearningIncident)
   const temp = join(dir, randomUUID() + '.tmp');
   await mkdir(temp, { mode: 0o700 });
   const tempFile = join(temp, 'event.json');
+  async function cleanTemporaryEvent() {
+    await rm(tempFile, { force: true });
+    try {
+      await rmdir(temp);
+    } catch (error) {
+      if (!hasCode(error, 'ENOENT')) throw error;
+    }
+  }
   try {
     await writeFile(tempFile, bytes, { flag: 'wx', mode: 0o600, flush: true });
     try {
@@ -63,14 +71,15 @@ export async function recordIncident(workspace: string, event: LearningIncident)
       });
       if (prior !== bytes) throw new Error('Conflicting learning incident for receipt');
     }
-  } finally {
-    await rm(tempFile, { force: true });
+  } catch (publicationError) {
     try {
-      await rmdir(temp);
-    } catch (error) {
-      if (!hasCode(error, 'ENOENT')) throw error;
+      await cleanTemporaryEvent();
+    } catch (cleanupError) {
+      throw new AggregateError([publicationError, cleanupError], 'Incident publication and cleanup failed');
     }
+    throw publicationError;
   }
+  await cleanTemporaryEvent();
 }
 
 export async function readIncidents(workspace: string): Promise<LearningIncident[]> {
