@@ -13,6 +13,8 @@ Propose the exact file list, diff, commit message, branches, PR description and 
 
 Apply the [commit and PR rule](../../AGENTS.md#commits-and-pull-requests) before staging. Name the single outcome and its verification. Split independently reviewable changes into their own branches and PRs.
 
+Include the [contribution labels](../../AGENTS.md#github-contribution-labels) in the publication manifest. Preserve the template's checked boxes in API-created PR bodies, apply the matching GitHub labels and verify them on the published PR. When the contribution changes, update its declaration. Preserve unrelated labels.
+
 **Deliverable**
 
 A traceable PR draft, followed by the commit receipt and PR URL after approval.

@@ -16,4 +16,8 @@ Obtain human approval for each phase. The default profile uses the project owner
 
 Use one commit and one pull request per logical change. Keep its implementation, regression tests and directly related documentation together so reviewers can verify and revert it as a unit. Put independent fixes, refactors, formatting and policy changes in separate PRs. If changes depend on one another, link the prerequisite PR and state the review and merge order.
 
+### GitHub contribution labels
+
+Mark the matching boxes in the PR template before publishing. Use `agent-authored` when an agent wrote a substantive part of the submitted change. Use `agent-assisted` when a human wrote a substantive part with agent help, such as diagnosis, design or test review. Select both when each describes a distinct part of the same logical change and identify those parts in the PR summary. Human review or approval alone leaves an agent-authored change classified as `agent-authored`. Human-only work leaves both boxes empty. Determine attribution from the actual work, including when a human account opens the PR.
+
 See the [approval protocol](docs/gates.md) and the [phase table](README.md#follow-one-story).
