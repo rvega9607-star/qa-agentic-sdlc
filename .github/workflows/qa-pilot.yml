@@ -100,6 +100,12 @@ jobs:
           args=(--selection "$SELECTION" --case-ids "$CASE_IDS" --environment "$ENVIRONMENT")
           if [[ "$FAULT" == true ]]; then args+=(--fault-confirmation); fi
           npm test -- "${args[@]}"
+      - name: Review the native Playwright report as a consumer
+        if: "!cancelled() && (steps.selected.outcome == 'success' || steps.selected.outcome == 'failure')"
+        uses: ./actions/playwright-review
+        with:
+          report: ${{ steps.selected.outputs.playwright_report }}
+          outcome: ${{ steps.selected.outcome }}
       - name: Confirm a failed assertion blocks the pilot and appears in Allure
         id: rehearsal
         if: "!cancelled() && github.event_name != 'workflow_dispatch' && (steps.selected.outcome == 'success' || steps.selected.outcome == 'failure')"

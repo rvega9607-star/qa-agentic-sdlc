@@ -96,6 +96,7 @@ async function main() {
     console.log(JSON.stringify(summary));
     console.log('Private reports:', dir);
     if (process.env.GITHUB_OUTPUT) {
+      await appendFile(process.env.GITHUB_OUTPUT, 'playwright_report=.qa-private/pilot/' + basename(dir) + '/playwright.json\n');
       const publicResult = { sourceRunId: process.env.GITHUB_RUN_ID, sourceAttempt: process.env.GITHUB_RUN_ATTEMPT,
         selected: expected, discovered: discoveredIds, playwright: pw,
         allure, allureHtml, cleanupPassed: clean, remainingFixtures: summary.remainingFixtures,
