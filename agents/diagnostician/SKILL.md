@@ -20,3 +20,5 @@ A diagnosis and candidate patch or product bug. A new revision invalidates the a
 `report.read`, `repo.read`, `patch.draft`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+For a confirmed product failure, invoke the [bug reporter](../bug-reporter/SKILL.md) and return the validated draft and its private evidence references to the owner.
