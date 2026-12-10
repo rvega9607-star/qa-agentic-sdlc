@@ -9,6 +9,7 @@ export const workflows = new Map([
   ['QA code quality', '.github/workflows/code-quality.yml'],
   ['Synthetic browser pilot', '.github/workflows/qa-pilot.yml'],
 ]);
+const managedCodeQlPath = 'dynamic/github-code-scanning/codeql';
 
 type Mode = 'normal' | 'recovery';
 type Rec = Record<string, unknown>;
@@ -139,22 +140,48 @@ export async function buildDelivery(mode: Mode, env: NodeJS.ProcessEnv, event: u
   )
     throw new Error('Invalid source repository');
   const recovery = mode === 'recovery';
-  const wr = object(event.workflow_run) ? event.workflow_run : {};
+  const base = '/repos/' + repository + '/actions/runs/';
+  const inputs = object(event.inputs) ? event.inputs : {};
+  const backfill = recovery && env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+  let wr = object(event.workflow_run) ? event.workflow_run : {};
+  if (backfill) {
+    if (
+      !object(event.repository) ||
+      event.repository.full_name !== repository ||
+      env.GITHUB_REF !== 'refs/heads/' + clean(event.repository.default_branch)
+    )
+      throw new Error('Backfill requires the default branch');
+    const sourceId = Number(inputs.source_run_id);
+    const sourceAttempt = Number(inputs.source_attempt);
+    if (!positive(sourceId) || !positive(sourceAttempt)) throw new Error('Invalid backfill run or attempt');
+    const source = await read(base + sourceId + '/attempts/' + sourceAttempt);
+    if (
+      !object(source) ||
+      source.id !== sourceId ||
+      source.run_attempt !== sourceAttempt ||
+      source.path !== managedCodeQlPath ||
+      source.event !== 'dynamic'
+    )
+      throw new Error('Unverified managed CodeQL attempt');
+    wr = source;
+  }
   const runId = Number(recovery ? wr.id : env.GITHUB_RUN_ID);
   const attempt = Number(recovery ? wr.run_attempt : env.GITHUB_RUN_ATTEMPT);
-  const workflow = clean(recovery ? wr.name : env.GITHUB_WORKFLOW);
-  if (!positive(runId) || !positive(attempt) || !workflows.has(workflow)) throw new Error('Unsupported source run');
+  // Managed run names are display titles ("PR #10", "Push on main", etc.). The provider owns this exact path.
+  const managedScan = recovery && wr.path === managedCodeQlPath && wr.event === 'dynamic';
+  const workflow = managedScan ? 'CodeQL' : clean(recovery ? wr.name : env.GITHUB_WORKFLOW);
+  if (!positive(runId) || !positive(attempt) || (!managedScan && !workflows.has(workflow)))
+    throw new Error('Unsupported source run');
   if (
     recovery &&
     (wr.status !== 'completed' ||
-      wr.path !== workflows.get(workflow) ||
+      (!managedScan && wr.path !== workflows.get(workflow)) ||
       !object(wr.repository) ||
       wr.repository.full_name !== repository ||
-      env.GITHUB_EVENT_NAME !== 'workflow_run')
+      (!backfill && env.GITHUB_EVENT_NAME !== 'workflow_run'))
   ) {
     throw new Error('Unsupported source workflow');
   }
-  const base = '/repos/' + repository + '/actions/runs/';
   const filename = 'ci-run-' + runId + '-attempt-' + attempt + '.md';
   const notes: string[] = [];
   if (recovery) {
@@ -172,6 +199,7 @@ export async function buildDelivery(mode: Mode, env: NodeJS.ProcessEnv, event: u
         const link = 'https://github.com/' + repository + '/actions/runs/' + container + '/artifacts/' + existing.id;
         return {
           filename: '',
+          auditFilename: filename,
           markdown:
             'The report for source run ' +
             runId +
@@ -206,10 +234,11 @@ export async function buildDelivery(mode: Mode, env: NodeJS.ProcessEnv, event: u
     }
   }
   const eventName = clean(recovery ? wr.event : env.GITHUB_EVENT_NAME);
-  const browserExpected = recovery ? workflow !== 'QA code quality' : env.QA_BROWSER_EXPECTED === 'true';
+  const browserExpected = recovery
+    ? ['QA core verification', 'Synthetic browser pilot'].includes(workflow)
+    : env.QA_BROWSER_EXPECTED === 'true';
   const conclusion = recovery ? clean(wr.conclusion) || null : upstreamResult(parse(env.QA_RESULTS));
   if (!conclusion) jobsComplete = false;
-  const inputs = object(event.inputs) ? event.inputs : {};
   const selection = recovery
     ? browserExpected && (workflow === 'QA core verification' || eventName !== 'workflow_dispatch')
       ? 'story'
@@ -250,12 +279,14 @@ export async function buildDelivery(mode: Mode, env: NodeJS.ProcessEnv, event: u
   };
   const report = generateCiReport(input);
   notes.unshift(
-    recovery
-      ? 'Recovered from the completed source workflow event and its job metadata. The commit and branch identify the event’s source head. Playwright, Allure and cleanup outputs are unavailable in this recovery report.'
-      : 'The status and conclusion in this snapshot describe the upstream jobs. The report job and the final required check were outside that inventory.',
+    managedScan
+      ? 'This report describes the GitHub-managed CodeQL scan job and step conclusions. Review code scanning alerts separately in the repository security view.'
+      : recovery
+        ? 'Recovered from the completed source workflow event and its job metadata. The commit and branch identify the event’s source head. Playwright, Allure and cleanup outputs are unavailable in this recovery report.'
+        : 'The status and conclusion in this snapshot describe the upstream jobs. The report job and the final required check were outside that inventory.',
   );
   report.markdown += '\n' + [...new Set(notes)].join('\n\n') + '\n';
-  return report;
+  return { ...report, auditFilename: filename };
 }
 
 async function main() {
@@ -287,6 +318,7 @@ async function main() {
       : 'Full job details are in the downloadable Markdown report.\n';
   await appendFile(env.GITHUB_STEP_SUMMARY!, summary);
   await appendFile(env.GITHUB_OUTPUT!, 'filename=' + report.filename + '\nverdict=' + report.verdict + '\n');
+  console.log(report.auditFilename + ' verdict=' + report.verdict);
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

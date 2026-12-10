@@ -183,8 +183,12 @@ test('normal and recovery workflows register the three QA sources and upload onl
   }
   const normal = workflow('.github/workflows/qa-report.yml');
   const fallback = workflow('.github/workflows/qa-report-recovery.yml');
-  assert.match(fallback, /workflows: \['QA core verification', 'QA code quality', 'Synthetic browser pilot'\]/);
+  assert.match(
+    fallback,
+    /workflows: \['QA core verification', 'QA code quality', 'Synthetic browser pilot', 'CodeQL'\]/,
+  );
   assert.match(fallback, /types: \[completed\]/);
+  assert.match(fallback, /workflow_dispatch:/);
   assert.match(fallback, /ref: \$\{\{ github\.sha \}\}/);
   for (const wf of [normal, fallback]) {
     assert.match(wf, /actions: read/);
@@ -222,5 +226,64 @@ test('the CLI writes the downloadable Markdown, step summary and workflow output
   const markdown = readFileSync(join(directory, 'qa-ci-reports', name), 'utf8');
   assert.match(markdown, /Overall verdict: \*\*incomplete\*\*/);
   assert.equal(readFileSync(summaryPath, 'utf8'), markdown);
+  assert.match(result.stdout, /ci-run-91-attempt-2\.md verdict=incomplete/);
   assert.equal(readFileSync(outputsPath, 'utf8'), 'filename=' + name + '\nverdict=incomplete\n');
+});
+
+test('provider-owned CodeQL paths identify dynamic scans with changing run names', async () => {
+  const scan = { ...source, event: 'dynamic', path: 'dynamic/github-code-scanning/codeql', conclusion: 'success' };
+  const read = async (path: string) =>
+    path.includes('/artifacts?')
+      ? { total_count: 0, artifacts: [] }
+      : { total_count: 1, jobs: [complete(25, 'Analyze (javascript-typescript)')] };
+  for (const name of ['PR #10', 'Push on main', 'CodeQL Setup']) {
+    const report = await buildDelivery('recovery', recovery, { workflow_run: { ...scan, name } }, read);
+    assert.equal(report.verdict, 'passed');
+    assert.match(report.markdown, /GitHub-managed CodeQL scan/);
+    assert.match(report.markdown, /Browser evidence was outside the scope/);
+    assert.doesNotMatch(report.markdown, /Selected browser run|Intentional failure rehearsal/);
+  }
+  for (const change of [
+    { name: 'CodeQL', path: '.github/workflows/codeql.yml' },
+    { name: 'CodeQL', event: 'push' },
+    { name: 'Recover QA run report', path: '.github/workflows/qa-report-recovery.yml' },
+    { name: 'CodeQL', repository: { full_name: 'other/qa' } },
+  ]) {
+    await assert.rejects(
+      buildDelivery('recovery', recovery, { workflow_run: { ...scan, ...change } }, read),
+      /Unsupported/,
+    );
+  }
+});
+
+test('governed backfill validates the exact managed attempt and default branch before collecting jobs', async () => {
+  const dispatchEnv = { ...recovery, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main' };
+  const request = {
+    repository: { full_name: 'demo/qa', default_branch: 'main' },
+    inputs: { source_run_id: '91', source_attempt: '2' },
+  };
+  const scan = { ...source, name: 'PR #9', event: 'dynamic', path: 'dynamic/github-code-scanning/codeql' };
+  const metadata = '/repos/demo/qa/actions/runs/91/attempts/2';
+  const read = async (path: string) => {
+    if (path === metadata) return scan;
+    if (path.includes('/artifacts?')) return { total_count: 0, artifacts: [] };
+    assert.match(path, /runs\/91\/attempts\/2\/jobs\?/);
+    return { total_count: 0, jobs: [] };
+  };
+  assert.equal((await buildDelivery('recovery', dispatchEnv, request, read)).verdict, 'cancelled');
+  for (const change of [
+    { id: 92 },
+    { run_attempt: 1 },
+    { event: 'push' },
+    { path: '.github/workflows/qa-report-recovery.yml' },
+  ]) {
+    await assert.rejects(
+      buildDelivery('recovery', dispatchEnv, request, async () => ({ ...scan, ...change })),
+      /Unverified/,
+    );
+  }
+  await assert.rejects(
+    buildDelivery('recovery', { ...dispatchEnv, GITHUB_REF: 'refs/heads/feature' }, request, read),
+    /default branch/,
+  );
 });
