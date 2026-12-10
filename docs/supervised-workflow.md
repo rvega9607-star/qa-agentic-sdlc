@@ -2,6 +2,8 @@
 
 The public pilot exercises synthetic data on a loopback app. A team deployment connects the same controls to its own signing identities, protected storage and approved adapters.
 
+Choose the solo, small, medium or corporate profile using the [adoption guide](team-adoption.md). Run `npm run onboarding` for a read-only configuration check. To compare costs, defects and time to evidence by team size, see the [team benchmark](team-benchmark.md).
+
 ## Start on a clean checkout
 
 Use Node 24.13.1 for parity with CI. From the repository root, run `npm run test:policy` to exercise the approval broker, criterion coverage, manual handoffs, signed evidence, phase routing and learner. Run `npm run eval:demo` for a synthetic scorecard. The demo identifies itself as simulated. The measured evaluation accepts independent trial records.

@@ -8,6 +8,8 @@
   },
   "scripts": {
     "intake": "node src/intake-cli.ts",
+    "onboarding": "node src/onboarding-cli.ts",
+    "benchmark:team": "node examples/team-benchmark/score.ts",
     "test:policy": "node --test \"checks/*.test.ts\"",
     "eval:demo": "node examples/evals/score.ts --demo"
   },

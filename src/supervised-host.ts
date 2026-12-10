@@ -108,18 +108,21 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
       }
     }
     draft.envelope.scopeSha256 = manifestDigest(draft.manifest);
-    return draft;
+    const teamApproval = broker.teamApprovalRequest(draft.envelope, draft.manifest);
+    return { ...draft, teamApproval };
   }
   return Object.freeze({
     prepare,
-    async apply(draftId: string, signature: Buffer) {
+    async apply(draftId: string, ownerSignature?: Buffer) {
       const draft = await prepare(draftId);
       const e = Object.freeze(draft.envelope);
       const manifest = draft.manifest;
       const actions = new Map(manifest.actions.map((action) => [action.id, Object.freeze(action)]));
       let manual: ProtectedManualPlan | undefined;
       let featureMapped = false;
-      const receipt = broker.register(e, signature, manifest);
+      const { receipt, signature, verificationKey } = broker.registerDecision(e, manifest, ownerSignature);
+      if (!draft.teamApproval && !verificationKey.equals(options.ownerKey))
+        throw new Error('Solo host and broker identities differ');
       const now = () => options.now?.() ?? new Date();
 
       async function candidate() {
@@ -322,10 +325,13 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
           if (action.kind === 'seed') {
             const a = manual?.allocations.find((x) => x.seedAction === id && x.caseId === context.caseId);
             if (role !== 'manual-tester' || !a || !context.fixtures) throw new Error('Seed outside approved case');
-            return context.fixtures.seed(a.resourceId);
+            const allocated = await context.fixtures.seed(a.resourceId);
+            broker.assertTeamAuthorization(receipt);
+            return allocated;
           }
           await broker.invoke(receipt, id);
           await currentGrant(id);
+          broker.assertTeamAuthorization(receipt);
           const status = broker.status(receipt);
           if (!active || status.state !== 'active' || status.revoked || now().getTime() >= Date.parse(e.expiresAt))
             throw new Error('Worker result grant expired');
@@ -333,11 +339,16 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
             const { caseId } = JSON.parse(action.argsJson);
             if (role !== 'coder' || !context.packet || typeof caseId !== 'string')
               throw new Error('Case read outside approved authoring');
-            return context.packet.readCase(caseId);
+            const record = await context.packet.readCase(caseId);
+            broker.assertTeamAuthorization(receipt);
+            return record;
           }
-          return structuredClone(await resolvers.filteredResult?.(e, receipt, action));
+          const filtered = structuredClone(await resolvers.filteredResult?.(e, receipt, action));
+          broker.assertTeamAuthorization(receipt);
+          return filtered;
         };
         try {
+          broker.assertTeamAuthorization(receipt);
           const result = await options.worker(task, (id) => {
             if (pending) return Promise.reject(new Error('Wait for the current worker action to complete'));
             const effect = invoke(id);
@@ -373,7 +384,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
         return dispatchApproved(
           e,
           signature,
-          options.ownerKey,
+          verificationKey,
           store,
           {
             async applyExact(_key, _envelope, roles, packet) {
