@@ -1,0 +1,59 @@
+name: Review Playwright evidence
+description: Publish a PR check summary from an existing Playwright JSON report and an optional controlled defect run.
+inputs:
+  report:
+    description: Workspace-relative fresh JSON report from the normal test run
+    required: true
+  outcome:
+    description: GitHub step outcome of the normal test command
+    required: true
+  mode:
+    description: advisory or enforce
+    default: advisory
+  defect-report:
+    description: Optional JSON report from the same suite running against a known defective build
+    default: ''
+  defect-outcome:
+    description: GitHub outcome of the controlled defect run
+    default: ''
+  test-title:
+    description: Exact unique test title expected to detect the known defect
+    default: ''
+  assertion-marker:
+    description: Distinctive assertion message for the known business criterion
+    default: ''
+outputs:
+  decision:
+    description: pass, investigate or incomplete
+    value: ${{ steps.review.outputs.decision }}
+runs:
+  using: composite
+  steps:
+    - id: review
+      shell: bash
+      env:
+        QA_ACTION_DIR: ${{ github.action_path }}
+        QA_REPORT: ${{ inputs.report }}
+        QA_OUTCOME: ${{ inputs.outcome }}
+        QA_DEFECT_REPORT: ${{ inputs.defect-report }}
+        QA_DEFECT_OUTCOME: ${{ inputs.defect-outcome }}
+        QA_TITLE: ${{ inputs.test-title }}
+        QA_MARKER: ${{ inputs.assertion-marker }}
+      run: node "$QA_ACTION_DIR/review.mjs"
+    - name: Save the Markdown review
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: ${{ steps.review.outputs.name }}
+        path: ${{ steps.review.outputs.path }}
+        if-no-files-found: error
+    - name: Apply the selected policy
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        DECISION: ${{ steps.review.outputs.decision }}
+      run: |
+        case "$MODE" in
+          advisory) ;;
+          enforce) test "$DECISION" = pass ;;
+          *) echo 'Select advisory or enforce'; exit 2 ;;
+        esac

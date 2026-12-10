@@ -6,6 +6,8 @@ A TypeScript reference implementation for QA teams that use agents to turn a use
 
 ## Quick start
 
+Already using Playwright? [Add the advisory or enforcing review to an existing GitHub Actions job](docs/playwright-action.md).
+
 Use Node.js 24.12 or later in the 24.x series. The core checks use only Node.js built-ins.
 
 ```sh
