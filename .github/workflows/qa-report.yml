@@ -1,0 +1,70 @@
+name: Deliver QA run report
+
+on:
+  workflow_call:
+    inputs:
+      results:
+        required: true
+        type: string
+      observed:
+        type: string
+        default: ''
+      rehearsal:
+        type: string
+        default: ''
+      browser_expected:
+        type: boolean
+        default: false
+      rehearsal_case:
+        type: string
+        default: ''
+      selection:
+        type: string
+        default: ''
+      environment:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deliver:
+    name: Deliver CI run report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.13.1'
+          package-manager-cache: false
+      - name: Prepare the upstream report
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_RESULTS: ${{ inputs.results }}
+          QA_OBSERVED: ${{ inputs.observed }}
+          QA_REHEARSAL: ${{ inputs.rehearsal }}
+          QA_BROWSER_EXPECTED: ${{ inputs.browser_expected }}
+          QA_REHEARSAL_CASE: ${{ inputs.rehearsal_case }}
+          QA_SELECTION: ${{ inputs.selection }}
+          QA_ENVIRONMENT: ${{ inputs.environment }}
+        run: node scripts/ci-report.ts normal
+      - name: Upload the Markdown report
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.build.outputs.filename }}
+          path: ${{ runner.temp }}/qa-ci-reports/${{ steps.build.outputs.filename }}
+          if-no-files-found: error
+      - name: Link the download and require a passing report
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          REPORT_VERDICT: ${{ steps.build.outputs.verdict }}
+        run: |
+          printf '\n[Download the Markdown report](%s)\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+          test "$REPORT_VERDICT" = passed

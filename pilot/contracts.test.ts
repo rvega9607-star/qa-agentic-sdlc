@@ -1,9 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { startApp } from './app.ts';
 import { selectCases, type CaseId } from './catalog.ts';
-import { allureRow, assessReports, inventory, playwrightRows } from './reports.ts';
+import { allureRow, assessReports, inventory, playwrightRows, readAllureRows, readPlaywrightRows } from './reports.ts';
+
+test('preserves each reporter independently when the other reporter is missing or malformed', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'qa-pilot-report-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, 'playwright.json'), JSON.stringify({ suites: [{ specs: [{
+    file: 'drafts.spec.ts', title: 'D17-C1 rejects a blank title', tests: [{
+      projectName: 'chromium', expectedStatus: 'passed', results: [{ status: 'failed', retry: 0 }],
+    }],
+  }] }] }));
+  assert.deepEqual(await readPlaywrightRows(dir), [{ id: 'D17-C1', status: 'failed', attempt: 0 }]);
+  await assert.rejects(readAllureRows(dir));
+  await mkdir(join(dir, 'allure-results'));
+  await writeFile(join(dir, 'playwright.json'), '{');
+  await assert.rejects(readPlaywrightRows(dir));
+  assert.deepEqual(await readAllureRows(dir), []);
+});
 
 test('selects exact catalog IDs and rejects malformed selections', () => {
   assert.deepEqual(selectCases('smoke'), ['D17-E1']);
