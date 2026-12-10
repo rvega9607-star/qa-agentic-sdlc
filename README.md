@@ -16,6 +16,14 @@ npm run test:policy
 
 The suite includes a rejected signature after a change of scope, two concurrent submissions of the same approval, a report missing an expected case, and a signed deployment request without independent test evidence.
 
+Try one story with a ticket and a specification:
+
+```sh
+npm run intake -- --jira examples/intake/jira.json --spec examples/intake/spec.md
+```
+
+The sample produces a private draft with two criteria traced to both sources. Use [source intake](docs/source-intake.md) for all seven source combinations, [installation and deployment](docs/deployment.md) for a repeatable installation and rollback, and the [readiness audit](docs/readiness-audit.md) for what is ready to pilot. The offline intake CLI reads files explicitly passed on its command line. Live MCP connections and project configuration belong to the supervised runtime.
+
 ## Follow one story
 
 The [sample story](examples/story.json) asks an editor to update a draft title. It gives the team two focused cases and one end-to-end case. The first checks that a blank title shows an error and preserves the old value. The second checks the save confirmation. The E2E reopens the edited record from the list and verifies that the new title persisted.
