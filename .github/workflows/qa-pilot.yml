@@ -1,0 +1,108 @@
+name: Synthetic browser pilot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      candidate_branch:
+        description: Branch in this repository whose head was reviewed
+        required: true
+        type: string
+      candidate_sha:
+        description: Full reviewed commit SHA from the candidate branch
+        required: true
+        type: string
+      selection:
+        description: Select the cases to run
+        required: true
+        type: choice
+        options: [story, smoke, regression, case-ids]
+      case_ids:
+        description: Comma-separated IDs when using case-ids
+        type: string
+      target_environment:
+        description: Ephemeral loopback environment
+        required: true
+        type: choice
+        options: [qa]
+      fault_confirmation:
+        description: Intentionally return an incorrect save confirmation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    name: Synthetic Playwright and Allure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Resolve the immutable candidate
+        id: source
+        env:
+          EVENT: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          WORKFLOW_REF: ${{ github.ref }}
+          CANDIDATE_BRANCH: ${{ inputs.candidate_branch }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          let sha = process.env.EVENT_SHA;
+          if (process.env.EVENT === 'workflow_dispatch') {
+            if (process.env.WORKFLOW_REF !== 'refs/heads/' + process.env.DEFAULT_BRANCH) throw Error('Dispatch from the default branch');
+            const branch = process.env.CANDIDATE_BRANCH;
+            const requested = process.env.CANDIDATE_SHA;
+            if (!branch || !/^[0-9a-f]{40}$/.test(requested)) throw Error('Provide a branch and full SHA');
+            const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/branches/' + encodeURIComponent(branch);
+            const response = await fetch(url, { redirect: 'error', headers: { Authorization: 'Bearer ' + process.env.READ_TOKEN } });
+            if (!response.ok) throw Error('Branch resolution failed');
+            const ref = await response.json();
+            if (ref.name !== branch || ref.commit.sha !== requested) throw Error('Branch moved or SHA does not match');
+            sha = requested;
+          }
+          if (!/^[0-9a-f]{40}$/.test(sha)) throw Error('Invalid resolved SHA');
+          appendFileSync(process.env.GITHUB_OUTPUT, 'sha=' + sha + '\n');
+          JS
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.13.1'
+          package-manager-cache: false
+      - name: Install pinned tools and Chromium
+        working-directory: pilot
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install --with-deps chromium
+          java -version
+      - name: Run pilot contract checks
+        working-directory: pilot
+        run: npm run test:contracts
+      - name: Run selected synthetic cases
+        working-directory: pilot
+        env:
+          SELECTION: ${{ inputs.selection || 'story' }}
+          CASE_IDS: ${{ inputs.case_ids }}
+          ENVIRONMENT: ${{ inputs.target_environment || 'qa' }}
+          FAULT: ${{ inputs.fault_confirmation || false }}
+        shell: bash
+        run: |
+          args=(--selection "$SELECTION" --case-ids "$CASE_IDS" --environment "$ENVIRONMENT")
+          if [[ "$FAULT" == true ]]; then args+=(--fault-confirmation); fi
+          npm test -- "${args[@]}"
+      - name: Confirm a failed assertion blocks the pilot and appears in Allure
+        if: github.event_name != 'workflow_dispatch'
+        working-directory: pilot
+        run: node rehearsal.ts
