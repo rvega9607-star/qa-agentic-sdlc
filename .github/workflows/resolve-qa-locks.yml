@@ -1,0 +1,24 @@
+name: Resolve QA development lockfiles
+on:
+  push:
+    branches: [build/qa-audit-toolchain]
+permissions: {}
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.13.1'
+          package-manager-cache: false
+      - name: Resolve exact development dependencies and print the two lockfiles
+        run: |
+          mkdir pilot
+          echo '{"name":"qa-sdlc-synthetic-pilot","version":"0.1.0","private":true,"type":"module","engines":{"node":">=24.12.0 <25"},"scripts":{"test":"node run.ts","test:contracts":"node --test contracts.test.ts"},"devDependencies":{"@playwright/test":"1.58.2","allure-playwright":"3.4.3","allure-commandline":"2.34.1"}}' > pilot/package.json
+          (cd pilot && npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null)
+          node -e "const b=require('fs').readFileSync('pilot/package-lock.json'); const z=require('zlib').gzipSync(b).toString('base64'); for(let i=0;i<z.length;i+=2000) console.log('LOCK_pilot=' + z.slice(i,i+2000));"
+          mkdir quality
+          echo '{"name":"qa-sdlc-quality","private":true,"version":"1.0.0","type":"module","devDependencies":{"@types/node":"24.12.0","@typescript-eslint/parser":"8.56.1","eslint":"9.39.4","prettier":"3.8.1","typescript":"5.9.3"}}' > quality/package.json
+          (cd quality && npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null)
+          node -e "const b=require('fs').readFileSync('quality/package-lock.json'); const z=require('zlib').gzipSync(b).toString('base64'); for(let i=0;i<z.length;i+=2000) console.log('LOCK_quality=' + z.slice(i,i+2000));"
