@@ -47,7 +47,7 @@ async function readTitle(request: IncomingMessage): Promise<string> {
   return parsed.title.trim();
 }
 
-export async function startApp(fault = false) {
+export async function startApp(fault = false, loseSave = false) {
   const drafts = new Map<string, OwnedDraft>();
   const allocations = new Map<CaseId, Allocation>();
   const server = createServer(async (request, response) => {
@@ -98,7 +98,7 @@ export async function startApp(fault = false) {
       if (request.method === 'PATCH') {
         const title = await readTitle(request);
         if (!title) return reply(422, JSON.stringify({ message: 'Enter a title' }));
-        existing.title = title;
+        if (!loseSave) existing.title = title;
         return reply(200, JSON.stringify({ message: fault ? 'Queued' : 'Saved' }));
       }
       return reply(405, '{}');

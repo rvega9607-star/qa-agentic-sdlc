@@ -7,7 +7,7 @@ if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || !isAbsolute(runDir)) throw ne
 const listing = process.env.PILOT_LISTING === 'yes';
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: process.env.PILOT_WEAK_CONTROL === 'yes' ? './controls' : './tests',
   fullyParallel: false,
   workers: 1,
   timeout: 15_000,

@@ -52,3 +52,9 @@ npm test -- --selection case-ids --case-ids D17-C2 --fault-confirmation
 The app returns an incorrect save confirmation. Expect a nonzero exit, one failed assertion in Playwright and Allure, a generated HTML report and zero remaining fixtures. The reusable `node rehearsal.ts` command checks those conditions automatically. Pull requests and pushes run that rehearsal after the ordinary green suite. For a manual demonstration select D17-C2 or D17-E1 and enable `fault_confirmation` when dispatching the workflow. That manual run should finish red.
 
 If dependency installation fails, run the offline contract checks to diagnose selection, results and fixture ownership separately. A contract-only result establishes no browser coverage. Keep the recorded browser and Java versions, commit SHA, selection, environment and independent attestations when integrating this pilot into an application release decision.
+
+## Check a proposed repair against a lost save
+
+From `pilot/`, run `node persistence-gate.ts`. Gate 2 runs the candidate suite on the clean app and on an isolated app that acknowledges the save but discards the new title. D17-C2 checks the notification. D17-E1 reopens the draft and verifies its persisted title. Both cases must pass on the clean app. On the defective app only E1 must fail, on the saved-title assertion, in the first attempt recorded by both reporters. A third run uses a deliberately weakened notification-only suite to reproduce a false green. Each run verifies fixture cleanup.
+
+The integrated GitHub check fails if the actual candidate suite misses the defect or evidence is incomplete. The downloadable CI Markdown identifies the guarantee and ties it to the tested commit and workflow attempt. The controlled weak suite is never used as the candidate. This pilot exercises one business criterion.
