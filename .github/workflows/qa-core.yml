@@ -46,6 +46,8 @@ jobs:
       observed: ${{ needs.browser.outputs.observed }}
       rehearsal: ${{ needs.browser.outputs.rehearsal }}
       browser_expected: true
+      persistence_expected: true
+      persistence: ${{ needs.browser.outputs.persistence }}
       rehearsal_case: ${{ github.event_name != 'workflow_dispatch' && 'D17-C2' || '' }}
       selection: story
       environment: qa

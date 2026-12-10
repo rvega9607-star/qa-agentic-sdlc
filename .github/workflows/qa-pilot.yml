@@ -3,6 +3,9 @@ name: Synthetic browser pilot
 on:
   workflow_call:
     outputs:
+      persistence:
+        description: Attempt-bound Gate 2 persistence verdict
+        value: ${{ jobs.pilot.outputs.persistence }}
       observed:
         description: Selected cases and reconciled reporter outcomes
         value: ${{ jobs.pilot.outputs.observed }}
@@ -51,6 +54,7 @@ jobs:
       contents: read
     name: Synthetic Playwright and Allure
     outputs:
+      persistence: ${{ steps.persistence.outputs.proof }}
       observed: ${{ steps.selected.outputs.pilot }}
       rehearsal: ${{ steps.rehearsal.outputs.pilot }}
     runs-on: ubuntu-24.04
@@ -101,6 +105,12 @@ jobs:
         if: "!cancelled() && github.event_name != 'workflow_dispatch' && (steps.selected.outcome == 'success' || steps.selected.outcome == 'failure')"
         working-directory: pilot
         run: node rehearsal.ts
+
+      - name: Gate 2 verifies the saved title survives reopening
+        if: "!cancelled() && (inputs.integrated || github.event_name != 'workflow_dispatch') && (steps.selected.outcome == 'success' || steps.selected.outcome == 'failure')"
+        id: persistence
+        working-directory: pilot
+        run: node persistence-gate.ts
 
   report:
     if: always() && github.event_name == 'workflow_dispatch' && !inputs.integrated

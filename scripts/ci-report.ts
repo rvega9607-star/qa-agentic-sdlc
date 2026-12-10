@@ -277,6 +277,20 @@ export async function buildDelivery(mode: Mode, env: NodeJS.ProcessEnv, event: u
       ? 'D17-C2'
       : undefined,
   };
+  if (!recovery && env.QA_PERSISTENCE_EXPECTED === 'true') {
+    const proof = parse(env.QA_PERSISTENCE);
+    const result = object(proof) && proof.sha === input.sha && proof.run === String(runId) &&
+      proof.attempt === String(attempt) ? proof.result : undefined;
+    let detail = 'Evidence for this commit and attempt is incomplete. Gate 2 requires a fresh paired run.';
+    if (result === 'verified') {
+      input.persistenceVerdict = 'passed';
+      detail = 'Clean app: C2 and E1 passed. Lost save: C2 passed and E1 failed on the reopened title. The notification-only repair missed the defect and was rejected.';
+    } else if (result === 'escaped') {
+      detail = 'Lost guarantee: E1 accepted a lost save after the UI displayed Saved. Restore the reopened-title assertion before merging.';
+      input.persistenceVerdict = 'failed';
+    } else input.persistenceVerdict = 'incomplete';
+    notes.push('## Gate 2 · D17 saved-title persistence\n\n' + detail);
+  }
   const report = generateCiReport(input);
   notes.unshift(
     managedScan

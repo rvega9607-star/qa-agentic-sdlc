@@ -19,6 +19,7 @@ async function main() {
   const { values } = parseArgs({ options: {
     selection: { type: 'string', default: 'story' }, 'case-ids': { type: 'string', default: '' },
     environment: { type: 'string', default: 'qa' }, 'fault-confirmation': { type: 'boolean', default: false },
+    'fault-persistence': { type: 'boolean', default: false }, 'weak-control': { type: 'boolean', default: false },
   } });
   if (values.environment !== 'qa') throw new Error('Only the synthetic QA environment is available');
   const expected = selectCases(values.selection!, values['case-ids']);
@@ -27,7 +28,7 @@ async function main() {
   const storage = resolve(root, '..', '.qa-private', 'pilot');
   const dir = join(storage, randomUUID());
   await mkdir(dir, { recursive: true, mode: 0o700 });
-  const app = await startApp(values['fault-confirmation']);
+  const app = await startApp(values['fault-confirmation'], values['fault-persistence']);
   const pattern = '\\b(?:' + expected.join('|') + ')\\b';
   const children = new Set<ChildProcess>();
   let interrupted = false;
@@ -45,7 +46,8 @@ async function main() {
   async function playwright(list: boolean) {
     const args = [cli, 'test', '--config', 'playwright.config.ts', '--grep', pattern];
     if (list) args.push('--list');
-    const env = { ...process.env, PILOT_LOOPBACK: app.origin, PILOT_RUN_DIR: dir, PILOT_LISTING: list ? 'yes' : 'no' };
+    const env = { ...process.env, PILOT_LOOPBACK: app.origin, PILOT_RUN_DIR: dir, PILOT_LISTING: list ? 'yes' : 'no',
+      PILOT_WEAK_CONTROL: values['weak-control'] ? 'yes' : 'no' };
     return runChild(spawn(process.execPath, args, { cwd: root, env, stdio: 'inherit', windowsHide: true }));
   }
   let verified = false;

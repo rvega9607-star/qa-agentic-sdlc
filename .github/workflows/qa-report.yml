@@ -3,6 +3,12 @@ name: Deliver QA run report
 on:
   workflow_call:
     inputs:
+      persistence_expected:
+        type: boolean
+        default: false
+      persistence:
+        type: string
+        default: ''
       results:
         required: true
         type: string
@@ -47,6 +53,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           QA_RESULTS: ${{ inputs.results }}
+          QA_PERSISTENCE_EXPECTED: ${{ inputs.persistence_expected }}
+          QA_PERSISTENCE: ${{ inputs.persistence }}
           QA_OBSERVED: ${{ inputs.observed }}
           QA_REHEARSAL: ${{ inputs.rehearsal }}
           QA_BROWSER_EXPECTED: ${{ inputs.browser_expected }}

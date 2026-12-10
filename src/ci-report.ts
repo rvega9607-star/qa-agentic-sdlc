@@ -47,6 +47,7 @@ export interface CiReportInput {
   pilot?: PilotEvidence;
   rehearsal?: PilotEvidence;
   rehearsalCaseId?: string;
+  persistenceVerdict?: 'passed' | 'failed' | 'incomplete';
 }
 
 const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
@@ -377,6 +378,7 @@ export function generateCiReport(input: CiReportInput): { filename: string; mark
     : undefined;
   const run = state(input.status, input.conclusion);
   const checks = [browser?.verdict, rehearsal?.verdict].filter((v): v is ReportVerdict => v !== undefined);
+  if (input.persistenceVerdict) checks.push(input.persistenceVerdict);
   if (!knownSha || !input.event?.trim() || !input.workflow?.trim()) checks.push('incomplete');
   const verdict = overall(run, jobs.states, input.jobsComplete === true, checks);
   const lines = [

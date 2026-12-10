@@ -63,6 +63,28 @@ const source = {
 };
 const recovery = { ...env, GITHUB_RUN_ID: '199', GITHUB_EVENT_NAME: 'workflow_run' };
 
+test('the saved-title gate requires matching commit, run and attempt in the downloadable verdict', async () => {
+  const config = {
+    ...env,
+    QA_OBSERVED: JSON.stringify(evidence()),
+    QA_REHEARSAL: JSON.stringify(evidence(true)),
+    QA_PERSISTENCE_EXPECTED: 'true',
+  };
+  const run = (proof: object) =>
+    buildDelivery('normal', { ...config, QA_PERSISTENCE: JSON.stringify(proof) }, {}, async () => ({
+      total_count: 1,
+      jobs: [complete(1, 'Browser')],
+    }));
+  const proof = { result: 'verified', attempt: '2', run: '91', sha };
+  assert.equal((await run(proof)).verdict, 'passed');
+  for (const stale of [{ sha: '' }, { attempt: '1' }, { run: '90' }]) {
+    assert.equal((await run({ ...proof, ...stale })).verdict, 'incomplete');
+  }
+  const escaped = await run({ ...proof, result: 'escaped' });
+  assert.equal(escaped.verdict, 'failed');
+  assert.match(escaped.markdown, /Lost guarantee/);
+});
+
 test('normal report uses upstream jobs and steps from the exact attempt and separate matched browser outputs', async () => {
   const config = { ...env, QA_OBSERVED: JSON.stringify(evidence()), QA_REHEARSAL: JSON.stringify(evidence(true)) };
   const report = await buildDelivery('normal', config, {}, async (path) => {
