@@ -46,12 +46,25 @@ The Azure DevOps reader accepts plain text and a limited rich-text format. Suppo
 ## Review the draft
 
 - **sources** lists provider, key, title, provider revision and SHA-256 of the UTF-8 source text. Without a provider revision, the hash identifies the import.
-- **criteria** contains each canonical criterion ID, its distinct statements and their source references. AC1, AC-1 and AC-001 normalize to AC-1. Identical unlabelled statements receive a deterministic text ID. Similar prose with different wording or IDs still needs semantic review.
+- **criteria** contains each canonical criterion ID, its distinct statements and their source references. For each variant, `sources` lists the contributing sources and `locations` points to each occurrence in the original revision. AC1, AC-1 and AC-001 normalize to AC-1. Identical unlabelled statements receive a deterministic text ID. Similar prose with different wording or IDs still needs semantic review.
 - **primary** records the selected source kind. Confirm that supplied tickets and documents refer to the same story. A context-only ticket is valid when the accompanying spec supplies observable criteria.
 - **questions** lists blocking disagreements or missing requirements. **notes** flags context-only sources. A ready draft still needs the owner's decision before case generation.
 - **fingerprint** covers the normalized draft and the contributing source hashes. Editing even the source formatting can invalidate the old fingerprint. Identical inputs in the same order reuse the same draft path.
 
 For example, change AC-2 in a private copy of the spec to say the old title is shown. Run the Jira + spec command using that copy. Expect exit 2, two AC-2 variants with source references and a question. Ask the owner which behavior governs. Update the inputs or record the resolution in an approved revised source, then produce a new fingerprint. Keep the original draft for the project's retention period.
+
+### Verify individual criteria
+
+Two sibling paragraphs in a dedicated acceptance field can specify different roles. If the first says “Editors can save drafts.” and the second says “Viewers can read drafts.”, the draft contains two IDs. Each needs its own oracle during review. The reader also preserves separate list items, inline text and wrapped statements. Markdown paragraphs are separated by a blank line. A sentence-ending mark followed by another capitalized sentence on an unindented continuation line raises a clarification question. Resolve it by marking separate criteria as list items or paragraphs, or by joining the text when both sentences belong to one criterion. Reviewers still decide whether the statements are independently testable.
+
+| Source format | How to locate the original |
+| --- | --- |
+| Markdown | Open the named file at its recorded revision. `L4` denotes physical line 4, counting from 1. |
+| ADO or Jira plain-text field | Follow the JSON Pointer to the field. `#L4` denotes the fourth physical line in that decoded string. |
+| ADO rich text | Follow the field pointer. `#offset=18` denotes a block starting at UTF-16 code-unit offset 18 in the decoded HTML field, counting from 0. Criteria in the same rich-text block can share its location. |
+| Jira ADF | Follow the JSON Pointer from the issue object through the field and content array indexes to the paragraph or heading. A field name containing a slash or tilde uses standard JSON Pointer escaping. |
+
+Keep the original source hash and draft fingerprint with the owner decision. Re-import older exports to generate the new location records and review the resulting fingerprint before using them for a new approval.
 
 ## Pass an approved input to case design
 
