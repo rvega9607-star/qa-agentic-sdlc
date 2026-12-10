@@ -22,6 +22,7 @@ interface Run {
   allocatedFixtures: number;
   verifiedCleanups: number;
   reviewerReworkMinutes: number;
+  reviewMinutes?: number;
   timeToEvidenceMinutes: number;
   roleCostUsdMicros: Record<string, number>;
   sharedCostUsdMicros: number;
@@ -121,6 +122,8 @@ function validate(input: unknown): asserts input is Pilot {
       !count(row.verifiedCleanups) ||
       row.verifiedCleanups > row.allocatedFixtures ||
       ![row.reviewerReworkMinutes, row.timeToEvidenceMinutes, row.sharedCostUsdMicros].every(count) ||
+      (row.reviewMinutes !== undefined &&
+        (!count(row.reviewMinutes) || row.reviewMinutes < (row.reviewerReworkMinutes as number))) ||
       !keysMatch(row.roleCostUsdMicros, roles[row.arm]) ||
       !Object.values(row.roleCostUsdMicros).every(count)
     ) {
@@ -182,6 +185,10 @@ function metrics(rows: Run[], teams: Team[], arm: Arm) {
     knownBad: bad,
     falseApprovals,
     falseBlocks,
+    reviewMinutesPerStory:
+      rows.length && rows.every((r) => r.reviewMinutes !== undefined)
+        ? total((r) => r.reviewMinutes!) / rows.length
+        : null,
     correctDecisionRate: ratio(rows.length - falseApprovals - falseBlocks, rows.length),
     falseApprovalRate: ratio(falseApprovals, bad),
     falseBlockRate: ratio(falseBlocks, good),
@@ -251,6 +258,8 @@ export function scoreTeamBenchmark(input: unknown) {
       sample.push('no-paired-cleanup-coverage');
     }
     if (!b.totalUsdMicros || !c.totalUsdMicros) sample.push('confirm-complete-cost-coverage');
+    if (b.reviewMinutesPerStory === null || c.reviewMinutesPerStory === null) sample.push('missing-total-review-time');
+    if (higher(c.reviewMinutesPerStory, b.reviewMinutesPerStory)) tradeoffs.push('more-total-review-time');
     if (c.falseApprovals) quality.push('false-approval');
     if (c.falseBlocks > b.falseBlocks) quality.push('more-false-blocks');
     if (c.firstPass < b.firstPass || c.recoveredFlakes > b.recoveredFlakes) quality.push('first-attempt-regression');

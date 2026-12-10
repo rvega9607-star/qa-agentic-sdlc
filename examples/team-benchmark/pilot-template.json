@@ -4,8 +4,14 @@
   "minTeams": 3,
   "minPairs": 10,
   "roles": {
-    "baseline": ["qa-lead"],
-    "candidate": ["orchestrator", "reviewer", "qa-lead"]
+    "baseline": [
+      "qa-lead"
+    ],
+    "candidate": [
+      "orchestrator",
+      "reviewer",
+      "qa-lead"
+    ]
   },
   "teams": [
     {
@@ -54,7 +60,8 @@
       "roleCostUsdMicros": {
         "qa-lead": 12000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 20
     },
     {
       "team": "demo-small",
@@ -78,7 +85,8 @@
         "reviewer": 1000000,
         "qa-lead": 6000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 15
     },
     {
       "team": "demo-small",
@@ -100,7 +108,8 @@
       "roleCostUsdMicros": {
         "qa-lead": 12000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 20
     },
     {
       "team": "demo-small",
@@ -124,7 +133,8 @@
         "reviewer": 1000000,
         "qa-lead": 6000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 15
     },
     {
       "team": "demo-medium",
@@ -146,7 +156,8 @@
       "roleCostUsdMicros": {
         "qa-lead": 12000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 20
     },
     {
       "team": "demo-medium",
@@ -170,7 +181,8 @@
         "reviewer": 1000000,
         "qa-lead": 6000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 15
     },
     {
       "team": "demo-medium",
@@ -192,7 +204,8 @@
       "roleCostUsdMicros": {
         "qa-lead": 12000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 20
     },
     {
       "team": "demo-medium",
@@ -216,7 +229,8 @@
         "reviewer": 1000000,
         "qa-lead": 6000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 15
     },
     {
       "team": "demo-enterprise",
@@ -238,7 +252,8 @@
       "roleCostUsdMicros": {
         "qa-lead": 12000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 20
     },
     {
       "team": "demo-enterprise",
@@ -262,7 +277,8 @@
         "reviewer": 1000000,
         "qa-lead": 6000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 15
     },
     {
       "team": "demo-enterprise",
@@ -284,7 +300,8 @@
       "roleCostUsdMicros": {
         "qa-lead": 12000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 20
     },
     {
       "team": "demo-enterprise",
@@ -308,7 +325,8 @@
         "reviewer": 1000000,
         "qa-lead": 6000000
       },
-      "sharedCostUsdMicros": 500000
+      "sharedCostUsdMicros": 500000,
+      "reviewMinutes": 15
     }
   ]
 }
