@@ -22,3 +22,5 @@ Start from the verified [manual packet](../../docs/manual-handoffs.md) passed to
 `repo.read`, `patch.draft`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+Register every script with the [case tag helper](../../src/case-tags.ts). Supply the canonical provider, project, source key and revision from the approved story and use its case ID. Derive suite tags from the reviewed coverage profile as described in the [pilot guide](../../docs/qa-pilot.md).

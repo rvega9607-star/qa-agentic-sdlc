@@ -267,7 +267,7 @@ export async function buildDelivery(mode: Mode, env: NodeJS.ProcessEnv, event: u
     jobsComplete,
     browserExpected,
     selectedCases,
-    selection: ['story', 'smoke', 'regression', 'case-ids'].includes(selection) ? selection : undefined,
+    selection: ['story', 'smoke', 'regression', 'e2e', 'case-ids'].includes(selection) ? selection : undefined,
     environment: browserExpected && (recovery || env.QA_ENVIRONMENT === 'qa') ? 'qa' : undefined,
     pilot: recovery ? undefined : pilotEvidence(env.QA_OBSERVED, runId, attempt),
     rehearsal: recovery ? undefined : pilotEvidence(env.QA_REHEARSAL, runId, attempt),

@@ -58,3 +58,9 @@ If dependency installation fails, run the offline contract checks to diagnose se
 From `pilot/`, run `node persistence-gate.ts`. Gate 2 runs the candidate suite on the clean app and on an isolated app that acknowledges the save but discards the new title. D17-C2 checks the notification. D17-E1 reopens the draft and verifies its persisted title. Both cases must pass on the clean app. On the defective app only E1 must fail, on the saved-title assertion, in the first attempt recorded by both reporters. A third run uses a deliberately weakened notification-only suite to reproduce a false green. Each run verifies fixture cleanup.
 
 The integrated GitHub check fails if the actual candidate suite misses the defect or evidence is incomplete. The downloadable CI Markdown identifies the guarantee and ties it to the tested commit and workflow attempt. The controlled weak suite is never used as the candidate. This pilot exercises one business criterion.
+
+## Trace scripts to the source
+
+The script declares Playwright tags through `caseDetails(source, caseId, profile)`. Preserve the provider's original PBI, US, PRU, Jira key or other canonical identifier. The source and case tags use URL encoding for whitespace and punctuation. The annotation retains the exact provider, project, key and revision. Populate the profile during case design from the feature's impact and the story's acceptance criteria.
+
+Mark a complete user journey E2E. Mark a high-criticality core path Smoke. Mark medium/high change risk or a known defect Regression. Tags can overlap. Low-risk focused checks can have just their trace tags. Discovery and the Playwright result reader check the pilot catalog for exact tag membership. Smoke and Regression selection use that same catalog. For example, D17-E1 carries `@source:DRAFT-17`, `@case:D17-E1`, `@e2e`, `@smoke` and `@regression`.

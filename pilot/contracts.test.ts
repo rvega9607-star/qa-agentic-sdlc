@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startApp } from './app.ts';
+import { draftDetails } from '../examples/draft-tags.ts';
 import { selectCases, type CaseId } from './catalog.ts';
 import { allureRow, assessReports, inventory, playwrightRows, readAllureRows, readPlaywrightRows } from './reports.ts';
 
@@ -12,7 +13,7 @@ test('preserves each reporter independently when the other reporter is missing o
   const dir = await mkdtemp(join(tmpdir(), 'qa-pilot-report-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(join(dir, 'playwright.json'), JSON.stringify({ suites: [{ specs: [{
-    file: 'drafts.spec.ts', title: 'D17-C1 rejects a blank title', tests: [{
+    file: 'drafts.spec.ts', title: 'D17-C1 rejects a blank title', tags: draftDetails('D17-C1').tag.map(tag => tag.slice(1)), tests: [{
       projectName: 'chromium', expectedStatus: 'passed', results: [{ status: 'failed', retry: 0 }],
     }],
   }] }] }));
@@ -22,6 +23,12 @@ test('preserves each reporter independently when the other reporter is missing o
   await writeFile(join(dir, 'playwright.json'), '{');
   await assert.rejects(readPlaywrightRows(dir));
   assert.deepEqual(await readAllureRows(dir), []);
+});
+
+test('rejects a registered case when its script loses source or suite tags', () => {
+  const spec = { file: 'drafts.spec.ts', title: 'D17-E1 persists a title', tags: ['@e2e'], tests: [] };
+  assert.throws(() => playwrightRows({ suites: [{ specs: [spec] }] }, true), /tags/);
+  assert.deepEqual(selectCases('e2e'), ['D17-E1']);
 });
 
 test('selects exact catalog IDs and rejects malformed selections', () => {

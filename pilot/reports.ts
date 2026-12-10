@@ -1,9 +1,10 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { caseFromTitle, type CaseId } from './catalog.ts';
+import { draftDetails } from '../examples/draft-tags.ts';
 
 type PwTest = { projectName: string; results: { status: string; retry: number }[]; expectedStatus: string };
-type Suite = { suites?: Suite[]; specs?: { title: string; file: string; tests: PwTest[] }[] };
+type Suite = { suites?: Suite[]; specs?: { title: string; file: string; tags?: string[]; tests: PwTest[] }[] };
 type Row = { id: CaseId; status: string; attempt: number };
 type JsonReport = { suites: Suite[]; errors?: unknown[] };
 
@@ -13,6 +14,11 @@ export function playwrightRows(report: JsonReport, discovery = false): Row[] {
   function visit(suite: Suite) {
     for (const spec of suite.specs ?? []) {
       const id = caseFromTitle(spec.title);
+      // Playwright JSON serializes test tags without the leading @.
+      const required = draftDetails(id).tag.map(tag => tag.slice(1));
+      if (!Array.isArray(spec.tags) || spec.tags.length !== required.length || !required.every(t => spec.tags!.includes(t))) {
+        throw new Error('Case tags differ from the approved catalog for ' + id);
+      }
       if (spec.file !== 'drafts.spec.ts') throw new Error('Unexpected Playwright spec for ' + id);
       for (const test of spec.tests) {
         if (test.projectName !== 'chromium' || test.expectedStatus !== 'passed') {

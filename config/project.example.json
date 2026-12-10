@@ -64,6 +64,7 @@
       "story",
       "smoke",
       "regression",
+      "e2e",
       "case-ids"
     ],
     "candidateBranch": null,

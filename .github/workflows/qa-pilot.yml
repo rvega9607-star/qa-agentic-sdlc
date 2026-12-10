@@ -30,7 +30,7 @@ on:
         description: Select the cases to run
         required: true
         type: choice
-        options: [story, smoke, regression, case-ids]
+        options: [story, smoke, regression, e2e, case-ids]
       case_ids:
         description: Comma-separated IDs when using case-ids
         type: string
