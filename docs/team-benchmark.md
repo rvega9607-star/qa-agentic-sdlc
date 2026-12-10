@@ -34,6 +34,10 @@ The command prints aggregate JSON to stdout. An invalid file exits 1. A valid sc
 
 ## Interpret the decision
 
+Use `node examples/team-benchmark/score.ts --markdown --demo` to render the fictional pilot, or replace `--demo` with the private input path. The Markdown compares defective stories accepted, correct stories blocked and human review minutes for each arm and cohort. The fractions show the actual denominators; 0/0 means no eligible observations.
+
+Record `reviewMinutes` as the sum of active reviewer person-minutes from first review through the decision, including rework. Two reviewers working for ten minutes count as twenty. Exclude queue time. Legacy inputs without this field still produce the other metrics. An arm with any missing review time shows **unavailable** for this measure and a measured cohort needs more evidence. A rise in review effort is reported as a tradeoff.
+
 Read `sample`, `quality` and `tradeoffs` together. A false approval, additional false blocks, first-attempt regression or any candidate cleanup left unverified produces `hold-for-quality` on measured data. Lower costs do not override these findings. Missing sample floors, labeled controls, paired cleanup or attributable costs produce `collect-more-evidence`. Higher cost per accepted story, slower time to evidence, additional review work or longer onboarding produces `review-cost-or-time-tradeoffs`. Remaining measured results produce `ready-for-pilot-review`. The project owner decides whether to continue and documents outliers, uncertainty, team selection and rollback conditions.
 
 Use [skill evaluation](skill-evaluation.md) to evaluate individual prompt or skill changes on held-out stories. This team benchmark addresses the costs and outcomes of adopting a complete workflow.

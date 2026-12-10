@@ -7,6 +7,18 @@ import { scoreTeamBenchmark } from '../examples/team-benchmark/benchmark.ts';
 function fixture() {
   return JSON.parse(readFileSync(new URL('../examples/team-benchmark/pilot-template.json', import.meta.url), 'utf8'));
 }
+
+test('paired review effort includes first review, preserves missing time and flags a slower candidate', () => {
+  const p = fixture();
+  const cohort = () => scoreTeamBenchmark(p).bySegment[0]!;
+  p.runs[1].reviewMinutes = 75;
+  assert.ok(cohort().tradeoffs.includes('more-total-review-time'));
+  delete p.runs[1].reviewMinutes;
+  assert.equal(cohort().candidate.reviewMinutesPerStory, null);
+  assert.ok(cohort().sample.includes('missing-total-review-time'));
+  p.runs[1].reviewMinutes = p.runs[1].reviewerReworkMinutes - 1;
+  assert.throws(cohort, /Invalid run metrics/);
+});
 test('public demo emits segment aggregates and remains ineligible for market ranking', () => {
   const output = JSON.parse(
     execFileSync(process.execPath, ['examples/team-benchmark/score.ts', '--demo'], { encoding: 'utf8' }),
