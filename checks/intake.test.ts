@@ -55,6 +55,21 @@ test('keeps context-only tickets, flags missing criteria and placeholders, and i
   assert.equal(draftIntake([{ kind:'spec', name:'doc.md', body }]).criteria.length, 1);
   assert.equal(draftIntake([{ kind:'spec', name:'doc.md', body:'## Acceptance criteria\n- AC1: TBD' }]).status, 'needs-clarification');
 });
+function adoCriterion(markup: string) {
+  const ado = fixture('ado');
+  const work = JSON.parse(ado.body);
+  work.fields['Microsoft.VSTS.Common.AcceptanceCriteria'] = markup;
+  return draftIntake([{ ...ado, body: JSON.stringify(work) }]);
+}
+test('reads ADO list text and ignores attributes, including quoted delimiters', () => {
+  const result = adoCriterion('<DIV><ul><li title="1 > 0">AC-1: Display <strong>A &amp; B</strong> if 1 < 2.</li></ul><br/>AC-2: Continue.</DIV>');
+  assert.deepEqual(result.criteria.map(c => c.variants[0]!.text), ['Display A & B if 1 < 2.', 'Continue.']);
+});
+test('rejects unsupported or incomplete ADO markup before creating a draft', () => {
+  for (const markup of ['<widget>AC-1: Save.</widget>', '<strong>AC-1: Save.', '<p title="unfinished>AC-1: Save.</p>', '<p>AC-1: Save.</div>']) {
+    assert.throws(() => adoCriterion(markup), /Unsupported ADO rich text/);
+  }
+});
 test('fingerprints the whole source and produces the existing snapshot contract only with reviewed oracles', () => {
   const a = fixture('ado'); const result = draftIntake([a]);
   assert.notEqual(draftIntake([{ ...a, body: a.body + '\n' }]).fingerprint, result.fingerprint);

@@ -41,6 +41,8 @@ Keep real exports in a private directory such as `.qa-private/inputs/` or an ope
 
 The files in [examples/intake](../examples/intake/) demonstrate the shape without credentials. Batch API wrappers, Jira search result envelopes, spreadsheets, images, PDFs and arbitrary rich-text rendering require an adapter or a reviewed text export. The importer does not follow attachments or external links. Retain the original file in private storage for verification.
 
+The Azure DevOps reader accepts plain text and a limited rich-text format. Supported elements are paragraphs, divisions, headings (h1–h6), line breaks, ordered and unordered lists, list items, block quotes, preformatted text, links, spans, code and inline emphasis (b, strong, i, em, u, s). Close nested elements in order. Line breaks accept either HTML or self-closing syntax. Attributes are ignored, including link destinations. The reader decodes amp, lt, gt, nbsp, quot and apos entities once and returns plain text. A downstream UI must display criteria as text. An unsupported element, mismatched closing tag or incomplete tag stops the import with exit code 1. Export the field as plain text or provide the equivalent approved Markdown spec and retain the original for traceability.
+
 ## Review the draft
 
 - **sources** lists provider, key, title, provider revision and SHA-256 of the UTF-8 source text. Without a provider revision, the hash identifies the import.

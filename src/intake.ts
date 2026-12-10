@@ -26,12 +26,52 @@ function valueText(value: unknown): string {
   return '';
 }
 
-// Only render text from the export. Links, embedded media and scripts are never opened.
-function adoText(text: string) {
-  return text.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<li\b[^>]*>/gi, '\n- ').replace(/<br\s*\/?\s*>|<\/(?:li|p|div|h[1-6])>/gi, '\n')
-    .replace(/<\/?[a-z][^>]*>/gi, '').replace(/&(amp|lt|gt|nbsp|quot|apos);/gi, (_, key: string) =>
-      ({ amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', apos: "'" })[key.toLowerCase()] ?? '');
+const adoElements = new Set('a b blockquote br code div em h1 h2 h3 h4 h5 h6 i li ol p pre s span strong u ul'.split(' '));
+const adoEntities: Record<string, string> = { amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', apos: "'" };
+
+// Read a small rich-text grammar into plain JSON text. Attribute values are discarded.
+function adoText(text: string): string {
+  const chunks: string[] = [];
+  const open: string[] = [];
+  const tag = /<(\/?)([a-z][a-z0-9-]*)/iy;
+  const attribute = /\s+[a-z_:][\w:.-]*(?:\s*=\s*(?:"[^"<]*"|'[^'<]*'|[^\s"'=<>\x60]+))?/iy;
+  const end = /\s*(\/?)>/y;
+  const invalid = () => new Error('Unsupported ADO rich text. Export the criteria as plain text or Markdown.');
+  let offset = 0;
+  while (offset < text.length) {
+    const start = text.indexOf('<', offset);
+    if (start === -1) { chunks.push(text.slice(offset)); break; }
+    chunks.push(text.slice(offset, start));
+    if (!/[a-z/!?]/i.test(text.charAt(start + 1))) {
+      chunks.push('<');
+      offset = start + 1;
+      continue;
+    }
+    tag.lastIndex = start;
+    const token = tag.exec(text);
+    if (!token) throw invalid();
+    const name = token[2]!.toLowerCase();
+    if (!adoElements.has(name)) throw invalid();
+    const closing = token[1] === '/';
+    let cursor = tag.lastIndex;
+    if (!closing) {
+      attribute.lastIndex = cursor;
+      while (attribute.test(text)) cursor = attribute.lastIndex;
+    }
+    end.lastIndex = cursor;
+    const boundary = end.exec(text);
+    if (!boundary) throw invalid();
+    if (closing) {
+      if (boundary[1] || open.pop() !== name) throw invalid();
+    } else if (name !== 'br' && !boundary[1]) {
+      open.push(name);
+    }
+    if (name === 'li' && !closing) chunks.push('\n- ');
+    else if (name === 'br' || (closing && /^(li|p|div|blockquote|pre|h[1-6])$/.test(name))) chunks.push('\n');
+    offset = end.lastIndex;
+  }
+  if (open.length) throw invalid();
+  return chunks.join('').replace(/&(amp|lt|gt|nbsp|quot|apos);/gi, (_, key: string) => adoEntities[key.toLowerCase()]!);
 }
 
 function jiraText(value: unknown): string {
