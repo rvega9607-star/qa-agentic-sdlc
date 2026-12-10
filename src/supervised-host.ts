@@ -1,4 +1,5 @@
 import type { KeyObject } from 'node:crypto';
+import { requiredPlanningActions } from './planning-tasks.ts';
 import { LocalApprovalBroker, manifestDigest, type BrokerAction, type BrokerManifest } from './broker.ts';
 import { EvidenceJournal, type RunTicket } from './evidence.ts';
 import type { CaseFixtures, OwnedFixture } from './fixture-ledger.ts';
@@ -6,7 +7,7 @@ import type { CodingPacket, ManualPlan, ManualReference } from './manual-memory.
 import { dispatchApproved, owners, type PhaseOutcome, type ReceiptStore, type RecoveryRoute } from './orchestrator.ts';
 import { verifyCaseArtifact, type CaseArtifact, type ReviewArtifact } from './phase-artifacts.ts';
 import { cleanRun, type ChangeEnvelope, type Evidence, type Phase, type RunTarget } from './policy.ts';
-import type { ManualHandoff } from './ports.ts';
+import type { ManualHandoff, StorySnapshot } from './ports.ts';
 
 export type WorkerRole = (typeof owners)[Phase][number];
 export interface WorkerGrant {
@@ -27,6 +28,7 @@ export interface ProtectedManualPlan {
   redactText(value: string): string;
 }
 export interface SupervisedResolvers {
+  reviewedStory?(e: ChangeEnvelope): Promise<StorySnapshot>;
   // Fetch from protected storage by opaque ID. Workers cannot supply actions, keys or providers.
   draft(id: string): Promise<{ envelope: ChangeEnvelope; manifest: BrokerManifest }>;
   candidate(e: ChangeEnvelope): Promise<{ project: string; storyRevision: string; sha: string }>;
@@ -322,6 +324,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
             throw new Error('Action outside worker assignment');
           if (action.tool === 'manual.read-case' && (role !== 'coder' || !context.packet))
             throw new Error('Case read outside approved authoring');
+          if (action.tool === 'qa.task.ensure') throw new Error('Only the host provisions reviewed QA tasks');
           await currentGrant(id);
           await protectEffect();
           if (!active) throw new Error('Worker assignment ended');
@@ -405,7 +408,20 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
                   : e.phase === 'ci' || e.phase === 'final-ci'
                     ? 'ci'
                     : undefined;
-              if (!lane) return (await run(role, 'phase', { packet })).outcome;
+              if (!lane) {
+                const { outcome } = await run(role, 'phase', { packet });
+                if (e.phase === 'intake' && outcome === 'accepted') {
+                  const story = await resolvers.reviewedStory?.(e);
+                  if (!story || story.ref.project !== e.project)
+                    throw new Error('Reviewed story required for QA planning');
+                  const tasks = requiredPlanningActions(manifest.actions, story, e.storyRevision);
+                  for (const action of tasks) {
+                    await protectEffect();
+                    await broker.invoke(receipt, action.id);
+                  }
+                }
+                return outcome;
+              }
               const c = await catalog();
               const provider = await resolvers.runIdentity(e, receipt);
               const ticket = evidence.registerRun(

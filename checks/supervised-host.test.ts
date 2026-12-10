@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { LocalApprovalBroker, type BrokerAction, type BrokerManifest } from '../src/broker.ts';
 import { EvidenceJournal } from '../src/evidence.ts';
+import { planningActions, qaTasks } from '../src/planning-tasks.ts';
 import { approvalBytes, digest, type ChangeEnvelope, type Phase, type StoryPlan } from '../src/policy.ts';
 import { createSupervisedHost, type SupervisedHostOptions, type SupervisedResolvers } from '../src/supervised-host.ts';
 
@@ -24,7 +25,7 @@ test('supervised path checks owner and candidate, restricts worker effects and j
     now: () => fixedTime,
     permits: (_, action) => action.destination === 'synthetic-workspace',
     adapters: new Map(
-      ['project.read', 'fixture.seed', 'fixture.cleanup'].map((tool) => [
+      ['project.read', 'fixture.seed', 'fixture.cleanup', 'qa.task.ensure'].map((tool) => [
         tool,
         {
           async apply(action: BrokerAction, _key: string, ownership?: string) {
@@ -97,6 +98,16 @@ test('supervised path checks owner and candidate, restricts worker effects and j
         model: role === 'orchestrator' ? 'astra' : 'standard',
         reasoning: role === 'orchestrator' ? 'high' : 'medium',
         actionIds: role === 'manual-tester' ? ['seed-C1'] : role === 'orchestrator' ? ['read'] : [],
+      };
+    },
+    async reviewedStory() {
+      return {
+        ref: source,
+        contentHash: digest('reviewed source'),
+        feature: 'drafts',
+        actors: ['editor'],
+        criteria: [{ id: 'AC1', behavior: 'Save the edit.', oracle: 'Title after reopening.', risk: 'high' }],
+        unresolved: [],
       };
     },
     async caseArtifact() {
@@ -201,7 +212,32 @@ test('supervised path checks owner and candidate, restricts worker effects and j
         : phase === 'explore'
           ? [action('seed-C1', 'fixture.seed', 'seed'), action('retire-C1', 'fixture.cleanup', 'cleanup')]
           : [];
-    manifest = { stream: 'demo/story', actions, maxEffects: 2, cleanupUntil: '2026-12-10T12:00:00Z' };
+    if (phase === 'intake') {
+      const estimate = { low: 1, likely: 2, high: 3, basis: 'One reviewed editor criterion with an existing fixture.' };
+      actions.push(
+        ...planningActions(
+          {
+            ref: source,
+            contentHash: digest('reviewed source'),
+            feature: 'drafts',
+            actors: ['editor'],
+            criteria: [{ id: 'AC1', behavior: 'Save the edit.', oracle: 'Title after reopening.', risk: 'high' }],
+            unresolved: [],
+          },
+          '1',
+          'synthetic-workspace',
+          {
+            reviewer: 'qa',
+            estimates: {
+              'QA Manual Testing': estimate,
+              'QA Test Case Creation': estimate,
+              'QA Automation': estimate,
+            },
+          },
+        ),
+      );
+    }
+    manifest = { stream: 'demo/story', actions, maxEffects: 3, cleanupUntil: '2026-12-10T12:00:00Z' };
     e = {
       project: 'demo',
       storyRevision: '1',
@@ -225,7 +261,7 @@ test('supervised path checks owner and candidate, restricts worker effects and j
     if (phase === 'explore') {
       selectedCases = ['C1'];
       await assert.rejects(host.apply('approved-draft', signature), /accepted plan order/);
-      assert.deepEqual(effects, ['read']);
+      assert.deepEqual(effects, ['read', ...qaTasks.map((_, i) => 'qa-planning-' + i)]);
       selectedCases = ['C1', 'E1'];
     }
     const result = await host.apply('approved-draft', signature);
@@ -234,6 +270,6 @@ test('supervised path checks owner and candidate, restricts worker effects and j
     if (phase === 'foundation') await assert.rejects(staleInvoke!('read'), /outside/);
     if (phase === 'explore') assert.ok(result.manual?.indexHash);
   }
-  assert.deepEqual(effects, ['read', 'seed-C1', 'retire-C1']);
+  assert.deepEqual(effects, ['read', 'qa-planning-0', 'qa-planning-1', 'qa-planning-2', 'seed-C1', 'retire-C1']);
   assert.equal(resources.size, 0);
 });
