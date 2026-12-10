@@ -1,0 +1,19 @@
+{
+  "name": "qa-sdlc-synthetic-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "scripts": {
+    "test": "node run.ts",
+    "test:contracts": "node --test contracts.test.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "allure-js-commons": "3.4.3",
+    "allure-playwright": "3.4.3",
+    "allure-commandline": "2.34.1"
+  }
+}
