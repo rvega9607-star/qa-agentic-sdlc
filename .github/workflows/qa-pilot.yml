@@ -42,40 +42,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Resolve the immutable candidate
-        id: source
+      - name: Verify the selected branch and event commit
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate_branch != ''
         env:
-          EVENT: ${{ github.event_name }}
-          EVENT_SHA: ${{ github.sha }}
-          REPOSITORY: ${{ github.repository }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           WORKFLOW_REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
           CANDIDATE_BRANCH: ${{ inputs.candidate_branch }}
           CANDIDATE_SHA: ${{ inputs.candidate_sha }}
-          READ_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          node --input-type=module <<'JS'
-          import { appendFileSync } from 'node:fs';
-          let sha = process.env.EVENT_SHA;
-          if (process.env.EVENT === 'workflow_dispatch') {
-            if (process.env.WORKFLOW_REF !== 'refs/heads/' + process.env.DEFAULT_BRANCH) throw Error('Dispatch from the default branch');
-            const branch = process.env.CANDIDATE_BRANCH;
-            const requested = process.env.CANDIDATE_SHA;
-            if (!branch || !/^[0-9a-f]{40}$/.test(requested)) throw Error('Provide a branch and full SHA');
-            const url = 'https://api.github.com/repos/' + process.env.REPOSITORY + '/branches/' + encodeURIComponent(branch);
-            const response = await fetch(url, { redirect: 'error', headers: { Authorization: 'Bearer ' + process.env.READ_TOKEN } });
-            if (!response.ok) throw Error('Branch resolution failed');
-            const ref = await response.json();
-            if (ref.name !== branch || ref.commit.sha !== requested) throw Error('Branch moved or SHA does not match');
-            sha = requested;
-          }
-          if (!/^[0-9a-f]{40}$/.test(sha)) throw Error('Invalid resolved SHA');
-          appendFileSync(process.env.GITHUB_OUTPUT, 'sha=' + sha + '\n');
-          JS
+          [[ "$WORKFLOW_REF" == "refs/heads/$CANDIDATE_BRANCH" ]]
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ && "$CANDIDATE_SHA" == "$EVENT_SHA" ]]
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ steps.source.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
