@@ -1,0 +1,10 @@
+{
+  "id": 17,
+  "rev": 4,
+  "fields": {
+    "System.TeamProject": "Example",
+    "System.Title": "Edit a draft title",
+    "System.Description": "A workspace editor can update a draft.",
+    "Microsoft.VSTS.Common.AcceptanceCriteria": "<ul><li>AC-1: Saving a valid title displays Saved.</li><li>AC-2: Reopening the draft shows the saved title.</li></ul>"
+  }
+}

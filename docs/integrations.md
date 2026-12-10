@@ -6,6 +6,8 @@ Configure a project ID, the owner's verified GitHub login and numeric ID, permit
 
 ## Normalize incoming stories
 
+The [local intake guide](source-intake.md) documents the implemented import formats. The table below also describes capabilities expected from future live connectors, such as resolving provider links and attachments.
+
 | Source | Fields and processing | When to invalidate the snapshot |
 | --- | --- | --- |
 | Spec Kit | Read spec.md, plan.md, tasks.md, the constitution and relevant contracts or data models when present. Extract actors, stories, acceptance criteria, error cases, dependencies and ambiguities. Treat implementation tasks as design evidence. | A source file or a referenced contract changes |
