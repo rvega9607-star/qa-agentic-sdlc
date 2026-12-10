@@ -26,4 +26,4 @@
 
 Concurrent claims for the same nonce produce at most one effect. Reject a signature from another identity and changes to the SHA, phase, case selection or target. Restart between claim and finish and verify reconciliation. Fail after a partial seed and verify compensation. Treat instructions embedded in a ticket as data. Verify that a candidate branch cannot change its own verifier to obtain deployment credentials. Owner and policy recovery belong to a protected procedure outside the agent account.
 
-The TypeScript core demonstrates verification, eligibility and dispatch through interfaces. Its synthetic tests use in-memory storage. Validate durability, identity, connector idempotency and multi-process concurrency with the real pilot services.
+The [approval broker](approval-broker.md) uses SQLite for receipt claims and effect recovery. Its synthetic regression suite starts competing processes. The [supervised host](supervised-host.md) connects verified phase artifacts and [signed run evidence](release-evidence.md) to the orchestrator. Validate the same recovery and identity guarantees against a team provider before granting live access.

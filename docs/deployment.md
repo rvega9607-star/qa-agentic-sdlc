@@ -7,10 +7,11 @@
 | Offline source intake | `npm run intake -- ...` | Node.js and local story exports. Writes private drafts. |
 | Policy and contract checks | `npm run test:policy` | Node.js. Uses synthetic data. |
 | Repository CI | GitHub Actions workflow **QA core verification** | GitHub-hosted runner. Read-only permissions and pinned actions; no project credentials. |
-| Supervised live QA runtime | An integration using the orchestrator and the interfaces in src/ | Project-owned receipt store, identity, MCP adapters, sandbox and evidence verifiers. The reference repo provides the design and policy core. |
+| Synthetic browser pilot | [Playwright and Allure pilot](qa-pilot.md) | Locked Node dependencies, Chromium and Java. The app binds to loopback and uses synthetic fixtures. |
+| Supervised QA runtime | [Supervised host](supervised-host.md) | Local transactional broker, release-evidence store and fixture journal. Team deployments provide protected host storage, identities, tenant-scoped adapters and an isolated worker runtime. |
 | Application deployment | The target project's release adapter | Signed owner decision, tested application digest, independent local/CI evidence and an approved rollback. |
 
-The first two components are command-line programs. Deploying them to a workstation or unattended runner requires a Node installation and a pinned checkout. They do not need a server process, port, database, model subscription or credentials. The configuration example describes settings for a future supervised host; the local CLI reads its command-line arguments.
+The first two components are command-line programs. Deploying them to a workstation or unattended runner requires a Node installation and a pinned checkout. They do not need a server process, port, database, model subscription or credentials. The configuration example describes settings for a team-owned supervised host; the local CLI reads its command-line arguments.
 
 ## Install a reviewed revision
 

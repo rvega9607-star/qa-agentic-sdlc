@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { LocalApprovalBroker, type BrokerAction, type BrokerManifest } from '../src/broker.ts';
+import { EvidenceJournal } from '../src/evidence.ts';
+import { approvalBytes, digest, type ChangeEnvelope, type Phase, type StoryPlan } from '../src/policy.ts';
+import { createSupervisedHost, type SupervisedHostOptions, type SupervisedResolvers } from '../src/supervised-host.ts';
+
+test('supervised path checks owner and candidate, restricts worker effects and journals a real verified fixture', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'qa-supervised-'));
+  const owner = generateKeyPairSync('ed25519');
+  const fixedTime = new Date('2026-12-10T10:00:00Z');
+  const sha = 'a'.repeat(40);
+  let currentSha = sha;
+  const effects: string[] = [];
+  const resources = new Set<string>();
+  const broker = new LocalApprovalBroker(join(dir, 'broker.sqlite'), {
+    ownerId: 'owner',
+    ownerKey: owner.publicKey,
+    now: () => fixedTime,
+    permits: (_, action) => action.destination === 'synthetic-workspace',
+    adapters: new Map(
+      ['project.read', 'fixture.seed', 'fixture.cleanup'].map((tool) => [
+        tool,
+        {
+          async apply(action: BrokerAction, _key: string, ownership?: string) {
+            if (action.kind === 'seed') resources.add(ownership!);
+            if (action.kind === 'cleanup') assert.ok(resources.delete(ownership!));
+            effects.push(action.id);
+          },
+          async lookup() {
+            return 'unknown' as const;
+          },
+        },
+      ]),
+    ),
+  });
+  const journal = new EvidenceJournal(dir, {
+    local: generateKeyPairSync('ed25519').publicKey,
+    ci: generateKeyPairSync('ed25519').publicKey,
+    owner: owner.publicKey,
+    maxAgeMs: 60000,
+  });
+  t.after(() => {
+    broker.close();
+    journal.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const unavailable = async (): Promise<never> => {
+    throw new Error('Unexpected resolver');
+  };
+  const plan: StoryPlan = {
+    criteria: ['AC1'],
+    requested: 1,
+    cases: [
+      { id: 'C1', kind: 'functional', criteria: ['AC1'], intentKey: 'save', expected: 'Saved' },
+      { id: 'E1', kind: 'e2e', criteria: ['AC1'], intentKey: 'reopen', expected: 'Still saved' },
+    ],
+  };
+  const source = { provider: 'spec', project: 'demo', key: 'D1', revision: '1' };
+  let e: ChangeEnvelope;
+  let manifest: BrokerManifest;
+  let parent = 'GENESIS';
+  let selectedCases = ['C1', 'E1'];
+  let staleInvoke: ((id: string) => Promise<unknown>) | undefined;
+  const resolvers: SupervisedResolvers = {
+    async draft(id) {
+      assert.equal(id, 'approved-draft');
+      return { envelope: e, manifest };
+    },
+    async candidate() {
+      return { project: 'demo', storyRevision: '1', sha: currentSha };
+    },
+    async grant(_, role) {
+      return {
+        identity: role + '-identity',
+        model: role === 'orchestrator' ? 'astra' : 'standard',
+        reasoning: role === 'orchestrator' ? 'high' : 'medium',
+        actionIds: role === 'manual-tester' ? ['seed-C1'] : role === 'orchestrator' ? ['read'] : [],
+      };
+    },
+    async caseArtifact() {
+      return { plan, sourceCriteria: plan.criteria };
+    },
+    async caseArtifactByHash(_, hash) {
+      assert.equal(hash, digest(JSON.stringify(plan)));
+      return { plan, sourceCriteria: plan.criteria };
+    },
+    reviewArtifact: unavailable,
+    manualReference: unavailable,
+    finalCandidate: unavailable,
+    diagnosis: unavailable,
+    catalog: unavailable,
+    runIdentity: unavailable,
+    signedCompletion: unavailable,
+    mergedCandidate: unavailable,
+    async manual() {
+      return {
+        plan: {
+          workspace: dir,
+          caseIds: selectedCases,
+          scope: {
+            project: 'demo',
+            storyRevision: '1',
+            story: source,
+            feature: 'draft',
+            appBuild: sha,
+            environment: 'qa',
+            planHash: digest(JSON.stringify(plan)),
+            contextHash: digest('map'),
+          },
+        },
+        allocations: [{ caseId: 'C1', resourceId: 'owned-draft', seedAction: 'seed-C1', cleanupAction: 'retire-C1' }],
+        redactText: (s) => s,
+      };
+    },
+    async fixtureAbsent() {
+      return resources.size === 0;
+    },
+    async filteredResult() {
+      return { features: ['draft'] };
+    },
+  };
+  const worker: SupervisedHostOptions['worker'] = async (task, invoke) => {
+    if (task.phase === 'foundation') {
+      await assert.rejects(invoke('outside'), /outside/);
+      assert.deepEqual(await invoke('read'), { features: ['draft'] });
+      staleInvoke = invoke;
+    }
+    if (task.mode !== 'manual-case') return { outcome: 'accepted' };
+    if (task.caseId === 'C1') {
+      await assert.rejects(invoke('retire-C1'), /outside/);
+      assert.equal(await invoke('seed-C1'), 'owned-draft');
+    } else {
+      await assert.rejects(invoke('seed-C1'), /outside/);
+    }
+    return {
+      outcome: 'accepted',
+      observation: {
+        story: source,
+        appBuild: sha,
+        caseId: task.caseId!,
+        outcome: 'passed',
+        expected: 'Saved',
+        actual: 'Saved',
+        steps: [
+          { routeTemplate: '/drafts', action: 'read', locator: 'draft', visibleBefore: 'list', visibleAfter: 'Saved' },
+        ],
+        dataRecipe: 'own draft',
+        cleanup: task.caseId === 'C1' ? 'verified' : 'not-needed',
+        privateEvidenceIds: [],
+      },
+    };
+  };
+  const host = createSupervisedHost({
+    broker,
+    evidence: journal,
+    ownerKey: owner.publicKey,
+    resolvers,
+    worker,
+    now: () => fixedTime,
+    profiles: { orchestrator: { model: 'astra', reasoning: 'high' }, maximal: { model: 'astra', reasoning: 'max' } },
+    async withTargetLock(_e, work) {
+      return work();
+    },
+  });
+  function action(id: string, tool: string, kind: BrokerAction['kind']): BrokerAction {
+    return {
+      id,
+      tool,
+      destination: 'synthetic-workspace',
+      argsJson: '{}',
+      kind,
+      ...(kind === 'ordinary' ? {} : { resource: 'owned-draft' }),
+    };
+  }
+  for (const phase of ['foundation', 'intake', 'cases', 'explore'] satisfies Phase[]) {
+    const actions =
+      phase === 'foundation'
+        ? [action('read', 'project.read', 'ordinary')]
+        : phase === 'explore'
+          ? [action('seed-C1', 'fixture.seed', 'seed'), action('retire-C1', 'fixture.cleanup', 'cleanup')]
+          : [];
+    manifest = { stream: 'demo/story', actions, maxEffects: 2, cleanupUntil: '2026-12-10T12:00:00Z' };
+    e = {
+      project: 'demo',
+      storyRevision: '1',
+      phase,
+      artifactSha256: phase === 'cases' ? digest(JSON.stringify(plan)) : digest('synthetic artifact'),
+      candidateSha: sha,
+      previousReceipt: parent,
+      scopeSha256: digest('unprepared'),
+      ownerId: 'owner',
+      expiresAt: '2026-12-10T11:00:00Z',
+      nonce: randomUUID(),
+    };
+    const { envelope } = await host.prepare('approved-draft');
+    const signature = sign(null, approvalBytes(envelope), owner.privateKey);
+    if (phase === 'foundation') {
+      await assert.rejects(host.apply('approved-draft', Buffer.from('unsigned')), /signature/);
+      currentSha = 'b'.repeat(40);
+      await assert.rejects(host.apply('approved-draft', signature), /candidate/);
+      currentSha = sha;
+    }
+    if (phase === 'explore') {
+      selectedCases = ['C1'];
+      await assert.rejects(host.apply('approved-draft', signature), /accepted plan order/);
+      assert.deepEqual(effects, ['read']);
+      selectedCases = ['C1', 'E1'];
+    }
+    const result = await host.apply('approved-draft', signature);
+    assert.equal(result.outcome, 'accepted');
+    parent = result.receipt;
+    if (phase === 'foundation') await assert.rejects(staleInvoke!('read'), /outside/);
+    if (phase === 'explore') assert.ok(result.manual?.indexHash);
+  }
+  assert.deepEqual(effects, ['read', 'seed-C1', 'retire-C1']);
+  assert.equal(resources.size, 0);
+});

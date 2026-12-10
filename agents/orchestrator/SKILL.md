@@ -11,6 +11,8 @@ Break a story into scoped tasks and assign them in dependency order.
 
 Read the project index, current story revision and preceding receipts. Give each worker one feature, bounded inputs, a required output, tool privileges, destinations, an action budget and a stop condition. Present the plan for each phase to the owner.
 
+Use the protected phase transitions and actual merged SHA in [the supervised workflow](../../docs/supervised-workflow.md). Resolve each new effect through the approval broker. Stop when a grant expires, is revoked or no longer matches the target.
+
 **Deliverable**
 
 A versioned task manifest, budget and next approval decision.
