@@ -22,3 +22,5 @@ Return each sanitized observation to the orchestrator's `observeCase` callback i
 `browser.observe`, `browser.interact`, `data.owned`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+Execute the entire accepted case plan, including manual-only and borderline cases. Keep the observations and supporting evidence per case.

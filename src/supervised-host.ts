@@ -64,6 +64,7 @@ export interface WorkerTask {
   revision: string;
   sha: string;
   caseId?: string;
+  automationIds?: readonly string[];
   actionIds: readonly string[];
   ticket?: RunTicket;
   requestHash?: string;
@@ -215,6 +216,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
         }
         return {
           ...plan,
+          automationIds: accepted.plan.cases.filter((c) => c.automationScore >= 80).map((c) => c.id),
           verification: {
             seededCases: Object.keys(resourceIds),
             resourceIds,
@@ -310,6 +312,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
           sha: e.candidateSha,
           ...(role === 'reviewer' ? { requestHash: e.artifactSha256, receipt } : {}),
           caseId: context.caseId,
+          ...(context.packet ? { automationIds: Object.freeze([...context.packet.caseIds]) } : {}),
           ticket: context.ticket ? structuredClone(context.ticket) : undefined,
           actionIds: Object.freeze([...allowed]),
         });
@@ -329,6 +332,11 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
             broker.assertTeamAuthorization(receipt);
             return allocated;
           }
+          if (
+            action.tool === 'manual.read-case' &&
+            !context.packet?.caseIds.includes(JSON.parse(action.argsJson).caseId)
+          )
+            throw new Error('Case is outside the approved automation selection');
           await broker.invoke(receipt, id);
           await currentGrant(id);
           broker.assertTeamAuthorization(receipt);
@@ -390,6 +398,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
             async applyExact(_key, _envelope, roles, packet) {
               if (roles.length !== 1) throw new Error('Expected one worker identity');
               const role = roles[0]!;
+              if (packet && !packet.caseIds.length) return 'manual-complete';
               const lane =
                 e.phase === 'local' || e.phase === 'final-local'
                   ? 'local'

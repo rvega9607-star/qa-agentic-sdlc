@@ -1,4 +1,5 @@
 import { createHash, verify, type KeyObject } from 'node:crypto';
+import { assessCase, type CaseDesign } from './case-assessment.ts';
 
 export const phases = [
   'foundation',
@@ -89,6 +90,8 @@ export function checkDecision(expected: ChangeEnvelope, signature: Buffer, trust
 }
 
 export interface TestCase {
+  design: CaseDesign;
+  automationScore: number;
   id: string;
   kind: 'functional' | 'e2e';
   criteria: string[];
@@ -115,6 +118,7 @@ export function validatePlan(plan: StoryPlan) {
   )
     throw new Error('Count mismatch');
   for (const c of cases) {
+    if (assessCase(c.design).score !== c.automationScore) throw new Error('Case automation score differs from design');
     if (
       !c.id.trim() ||
       !c.intentKey.trim() ||

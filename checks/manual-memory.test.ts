@@ -73,6 +73,9 @@ test('saves per-case observations and loads only the case requested by the coder
   const c1 = join(dir, 'case-' + digest('C1') + '.json');
   assert.equal((await readFile(c1, 'utf8')).includes('rawHeaders'), false);
   await writeFile(join(dir, 'case-' + digest('E1') + '.json'), 'corrupted');
+  const limited = await openCodingPacket({ ...plan, automationIds: ['C1'] }, run.reference);
+  assert.deepEqual(limited.caseIds, ['C1']);
+  await assert.rejects(limited.readCase('E1'), /outside/);
   const packet = await openCodingPacket(plan, run.reference);
   assert.deepEqual(await packet.readCase('C1'), observed('C1'));
   await assert.rejects(packet.readCase('E1'), /integrity/);

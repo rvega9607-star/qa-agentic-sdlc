@@ -1,3 +1,4 @@
+import { design } from './case-design-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
@@ -8,8 +9,24 @@ const plan: StoryPlan = {
   requested: 1,
   criteria: ['AC1'],
   cases: [
-    { id: 'C1', kind: 'functional', criteria: ['AC1'], intentKey: 'valid-title', expected: 'Saved' },
-    { id: 'E1', kind: 'e2e', criteria: ['AC1'], intentKey: 'resume-after-reload', expected: 'Present after reload' },
+    {
+      design,
+      automationScore: 100,
+      id: 'C1',
+      kind: 'functional',
+      criteria: ['AC1'],
+      intentKey: 'valid-title',
+      expected: 'Saved',
+    },
+    {
+      design,
+      automationScore: 100,
+      id: 'E1',
+      kind: 'e2e',
+      criteria: ['AC1'],
+      intentKey: 'resume-after-reload',
+      expected: 'Present after reload',
+    },
   ],
 };
 test('accepts a traced one-case plan with its E2E', () => validatePlan(plan));
