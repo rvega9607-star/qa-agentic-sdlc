@@ -16,6 +16,10 @@ Obtain human approval for each phase. The default profile uses the project owner
 
 Use one commit and one pull request per logical change. Keep its implementation, regression tests and directly related documentation together so reviewers can verify and revert it as a unit. Put independent fixes, refactors, formatting and policy changes in separate PRs. If changes depend on one another, link the prerequisite PR and state the review and merge order.
 
+### PR descriptions and summary comments
+
+Use the [PR template](.github/pull_request_template.md) for the opening description and each delivery or verification summary in the PR conversation. Include the work item, Description, What, Why, How, Results and How we tested. Use the canonical Azure Boards reference when known. For this project, keep `AB#<ID>` until an actual Azure Boards item is assigned. A GitHub PR number is a separate identifier. Record the outcome and run evidence under Results, and the reproducible procedure under How we tested. Label pending runs and simulated integrations explicitly.
+
 ### GitHub contribution labels
 
 Mark the matching boxes in the PR template before publishing. Use `agent-authored` when an agent wrote a substantive part of the submitted change. Use `agent-assisted` when a human wrote a substantive part with agent help, such as diagnosis, design or test review. Select both when each describes a distinct part of the same logical change and identify those parts in the PR summary. Human review or approval alone leaves an agent-authored change classified as `agent-authored`. Human-only work leaves both boxes empty. Determine attribution from the actual work, including when a human account opens the PR.
