@@ -2,7 +2,7 @@
 
 A TypeScript reference implementation for QA teams that use agents to turn a user story into tested release evidence. The project owner approves each phase. A signed decision is tied to the exact draft, commit and permitted actions.
 
-**Try the policy tests first.** They run offline on synthetic data and cover approval, orchestration, report integrity and release eligibility. The Playwright suite, GitHub Actions workflow and MCP integrations are templates for a project pilot. Live use requires a trusted approval service, durable receipt storage and project-specific adapters.
+**Try the policy tests first.** They run offline with synthetic data, a durable approval broker, private per-case evidence and independent release signatures. The [browser pilot](docs/qa-pilot.md) runs a real Playwright suite against a loopback app, reconciles its results with Allure and exercises a controlled failure. The [supervised workflow](docs/supervised-workflow.md) explains how a team connects its own tenant, signing identities, agents and deployment adapter.
 
 ## Quick start
 
@@ -54,6 +54,9 @@ The [manual handoff](examples/manual-handoff.json) shows what the tester passes 
 | Project guide | Use it for |
 | --- | --- |
 | [Agent instructions](AGENTS.md) and [role skills](agents/) | Model routing, handoffs, tool privileges and failure handling |
+| [Supervised workflow](docs/supervised-workflow.md) | Runtime setup, phase contracts, signed review, final-SHA release checks and project onboarding |
+| [QA browser pilot](docs/qa-pilot.md) | Run a selected story locally or from GitHub Actions, inspect private Allure results and rehearse failure |
+| [Code quality](docs/code-quality.md) and [skill evaluation](docs/skill-evaluation.md) | Reproduce the compiler, lint, format and clone checks, and compare expert and baseline trials |
 | [Human approval protocol](docs/gates.md) | Drafts, signatures, expiry, idempotency and recovery |
 | [Reusable manual handoffs](docs/manual-handoffs.md) | Private per-case observations, indexed references and direct lookup for coding |
 | [Integrations](docs/integrations.md) | Spec Kit, Jira, Azure DevOps, browser actions, messaging and optional submodules |

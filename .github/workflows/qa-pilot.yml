@@ -1,10 +1,11 @@
 name: Synthetic browser pilot
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:
+    inputs:
+      integrated:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       candidate_branch:
@@ -43,7 +44,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Verify the selected branch and event commit
-        if: github.event_name == 'workflow_dispatch' && inputs.candidate_branch != ''
+        if: github.event_name == 'workflow_dispatch' && !inputs.integrated
         env:
           WORKFLOW_REF: ${{ github.ref }}
           EVENT_SHA: ${{ github.sha }}

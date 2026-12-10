@@ -40,4 +40,4 @@ To inspect existing duplicate windows, use `node quality/check.mjs duplicates --
 
 ## Require the checks
 
-The workflow runs on pushes and pull requests targeting `main`, and on manual dispatch. Its jobs use read-only repository permissions and pinned GitHub Actions. After confirming the four names have completed successfully for the intended source, the owner can add them to the repository's required status checks. A project adopting this template controls its own GitHub ruleset. Browser passes, evidence provenance and signed owner release decisions are evaluated separately.
+The main verification workflow calls the four quality jobs and the synthetic browser pilot on every pull request or push targeting main. The required **QA core policy tests** check succeeds only when the offline contracts, all four quality jobs and the browser pilot succeed. Failed, cancelled and skipped dependencies block the aggregate. A team adopting this template must require the aggregate in its own branch ruleset. Manual runs of the quality workflow are also available.
