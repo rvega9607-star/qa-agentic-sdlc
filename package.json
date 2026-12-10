@@ -7,7 +7,7 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
-    "test:policy": "node --test checks/policy.test.ts checks/orchestrator.test.ts checks/health.test.ts"
+    "test:policy": "node --test checks/policy.test.ts checks/orchestrator.test.ts checks/health.test.ts checks/manual-memory.test.ts"
   },
   "license": "MIT",
   "repository": {

@@ -1,5 +1,7 @@
 import { checkDecision, releaseEligible, type ChangeEnvelope, type Evidence, type Phase, type RunTarget } from './policy.ts';
 import type { KeyObject } from 'node:crypto';
+import { collectManualRun, openCodingPacket, type CodingPacket, type ManualPlan, type ManualReference } from './manual-memory.ts';
+import type { ManualHandoff } from './ports.ts';
 
 type Agent = 'orchestrator' | 'spec-validator' | 'case-designer' | 'feature-expert' | 'manual-tester'
   | 'coder' | 'reviewer' | 'pr-steward' | 'runner' | 'diagnostician' | 'pipeline-health' | 'release' | 'learner';
@@ -34,8 +36,11 @@ export function nextPhase(current: Phase, outcome: PhaseOutcome): Next {
 // phase, artifact and parent receipt. Only a winning transaction may dispatch.
 export interface ReceiptStore {
   claim(envelope: ChangeEnvelope, receipt: string): Promise<'claimed' | 'conflict'>;
-  finish(receipt: string, outcome: PhaseOutcome, next: Next): Promise<void>;
+  finish(receipt: string, outcome: PhaseOutcome, next: Next, manual?: ManualReference): Promise<void>;
   reconcile(receipt: string): Promise<void>;
+  // Resolve both values from approved manifests in protected storage.
+  manualPlan?(envelope: ChangeEnvelope): Promise<ManualPlan>;
+  manualReferenceForAuthor?(envelope: ChangeEnvelope): Promise<ManualReference>;
   // Read verified attestations from the owner station and GitHub, and resolve
   // the mandatory release catalog from protected configuration for this envelope.
   verifiedReleaseInputs?(envelope: ChangeEnvelope): Promise<{
@@ -43,7 +48,8 @@ export interface ReceiptStore {
   }>;
 }
 export interface ApprovedExecutor {
-  applyExact(receipt: string, envelope: Readonly<ChangeEnvelope>, roles: readonly Agent[]): Promise<PhaseOutcome>;
+  observeCase?(receipt: string, envelope: Readonly<ChangeEnvelope>, caseId: string): Promise<ManualHandoff>;
+  applyExact(receipt: string, envelope: Readonly<ChangeEnvelope>, roles: readonly Agent[], packet?: CodingPacket): Promise<PhaseOutcome>;
 }
 
 export async function dispatchApproved(envelope: ChangeEnvelope, signature: Buffer, publicKey: KeyObject,
@@ -55,12 +61,29 @@ export async function dispatchApproved(envelope: ChangeEnvelope, signature: Buff
     if (!proof || proof.project !== decision.project || proof.target.sha !== decision.candidateSha
       || !releaseEligible(proof.target, proof.requiredIds, proof.local, proof.ci)) throw new Error('Release evidence rejected');
   }
+  const needsManual = decision.phase === 'explore' || decision.phase === 'author';
+  const plan = needsManual ? await store.manualPlan?.(decision) : undefined;
+  if (needsManual && (!plan || plan.scope.project !== decision.project || plan.scope.storyRevision !== decision.storyRevision)) {
+    throw new Error('Approved manual plan required');
+  }
+  if (decision.phase === 'explore' && !executor.observeCase) throw new Error('Manual observer required');
+  const ref = decision.phase === 'author' ? await store.manualReferenceForAuthor?.(decision) : undefined;
+  if (decision.phase === 'author' && !ref) throw new Error('Verified manual reference required');
   if (await store.claim(decision, receipt) !== 'claimed') throw new Error('Consumed or stale decision');
   try {
-    const outcome = await executor.applyExact(receipt, decision, owners[decision.phase]);
+    let outcome: PhaseOutcome;
+    let manual: ManualReference | undefined;
+    if (decision.phase === 'explore' && plan && executor.observeCase) {
+      const result = await collectManualRun(plan, receipt, id => executor.observeCase!(receipt, decision, id));
+      outcome = result.outcome;
+      manual = result.reference;
+    } else {
+      const packet = ref && plan ? await openCodingPacket(plan, ref) : undefined;
+      outcome = await executor.applyExact(receipt, decision, owners[decision.phase], packet);
+    }
     const next = nextPhase(decision.phase, outcome);
-    await store.finish(receipt, outcome, next);
-    return { receipt, outcome, next };
+    await store.finish(receipt, outcome, next, manual);
+    return { receipt, outcome, next, manual };
   } catch (error) {
     // A connector may already have applied the requested operation.
     await store.reconcile(receipt);

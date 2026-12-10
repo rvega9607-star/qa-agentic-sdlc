@@ -47,6 +47,7 @@ The [manual handoff](examples/manual-handoff.json) shows what the tester passes 
 | --- | --- |
 | [Agent instructions](AGENTS.md) and [role skills](agents/) | Model routing, handoffs, tool privileges and failure handling |
 | [Human approval protocol](docs/gates.md) | Drafts, signatures, expiry, idempotency and recovery |
+| [Reusable manual handoffs](docs/manual-handoffs.md) | Private per-case observations, indexed references and direct lookup for coding |
 | [Integrations](docs/integrations.md) | Spec Kit, Jira, Azure DevOps, browser actions, messaging and optional submodules |
 | [Test quality and release](docs/quality-and-release.md) | POM design, seed cleanup, local/CI parity, Allure and release health |
 | [Reference setup](reference/README.md) | Dependencies and assumptions for the Playwright and GitHub Actions templates |
