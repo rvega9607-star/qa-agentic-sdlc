@@ -1,10 +1,32 @@
-## Change
+## Work item
 
-<!-- Describe the single outcome of this PR. -->
+`AB#<ID>`
 
-## Verification
+<!-- Use the actual Azure Boards reference when available. Keep this placeholder while the project has no Azure Boards item. -->
 
-<!-- List the checks run and their results. -->
+## Description
+
+<!-- Summarize the outcome for someone opening this PR for the first time. -->
+
+## What
+
+<!-- Identify the behavior, workflow or deliverable that changed. -->
+
+## Why
+
+<!-- Explain the requirement, failure or user impact that motivated the change. -->
+
+## How
+
+<!-- Describe the implementation decisions a reviewer should inspect. -->
+
+## Results
+
+<!-- Report observed outcomes, failures or pending runs. Include a run or artifact link when available. -->
+
+## How we tested
+
+<!-- Give the commands, scenarios and environment needed to repeat the verification. -->
 
 ## Agent contribution
 
