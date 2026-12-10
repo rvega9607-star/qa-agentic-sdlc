@@ -7,6 +7,8 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
+    "headless": "node src/headless-cli.ts",
+    "headless:demo": "node examples/headless/demo.ts",
     "intake": "node src/intake-cli.ts",
     "onboarding": "node src/onboarding-cli.ts",
     "benchmark:team": "node examples/team-benchmark/score.ts",

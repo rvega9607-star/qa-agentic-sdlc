@@ -16,6 +16,8 @@ cd qa-agentic-sdlc
 npm run test:policy
 ```
 
+To try the headless workflow from a terminal or CI runner, run `npm run --silent headless:demo`. It prepares the DRAFT-17 foundation phase, applies a disposable demo signature and reads the recorded outcome from a fresh process. The [headless CLI guide](docs/headless.md) covers connecting a real project, solo and team approvals, JSON output and recovery by receipt.
+
 The suite includes a rejected signature after a change of scope, two concurrent submissions of the same approval, a report missing an expected case, and a signed deployment request without independent test evidence.
 
 Try one story with a ticket and a specification:

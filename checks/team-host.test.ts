@@ -13,8 +13,9 @@ import {
   type BrokerTeamHost,
 } from '../src/broker.ts';
 import { EvidenceJournal } from '../src/evidence.ts';
+import { runHeadlessCommand } from '../src/headless-cli.ts';
 import { approvalBytes, digest, type ChangeEnvelope } from '../src/policy.ts';
-import { createSupervisedHost, type SupervisedResolvers } from '../src/supervised-host.ts';
+import { createSupervisedHost, type SupervisedHostOptions, type SupervisedResolvers } from '../src/supervised-host.ts';
 import { teamPolicyDigest, type TeamPolicy, type TeamProfile, type TeamRole } from '../src/team-governance.ts';
 
 function action(id: string, kind: BrokerAction['kind'] = 'ordinary'): BrokerAction {
@@ -164,7 +165,7 @@ function setup(t: TestContext, profile: TeamProfile, actions = [action('inspect'
     runIdentity: unused,
     signedCompletion: unused,
   };
-  const host = createSupervisedHost({
+  const options: SupervisedHostOptions = {
     broker,
     evidence: journal,
     ownerKey: service.publicKey,
@@ -175,7 +176,8 @@ function setup(t: TestContext, profile: TeamProfile, actions = [action('inspect'
       return { outcome: 'accepted' };
     },
     withTargetLock: async (_e, fn) => fn(),
-  });
+  };
+  const host = createSupervisedHost(options);
   async function vote(ids: string[]) {
     const draft = await host.prepare('draft');
     const teamApproval = draft.teamApproval!;
@@ -186,8 +188,24 @@ function setup(t: TestContext, profile: TeamProfile, actions = [action('inspect'
     );
     return teamApproval;
   }
-  return { path, service, state, applied, ballots, config, broker, journal, manifest, envelope, host, vote };
+  return { path, service, state, applied, ballots, config, broker, journal, manifest, envelope, host, options, vote };
 }
+
+test('headless corporate requests expose the actual quorum packet and apply only protected votes', async (t) => {
+  const f = setup(t, 'corporate');
+  f.state.production = true;
+  const prepared = await runHeadlessCommand(f.options, 'prepare', 'draft');
+  const draft = await f.host.prepare('draft');
+  assert.deepEqual(prepared.packet.approval, { mode: 'team', ...draft.teamApproval });
+  await f.vote(['lead']);
+  await assert.rejects(runHeadlessCommand(f.options, 'apply', 'draft'), /quorum/);
+  assert.deepEqual(f.applied, []);
+  await f.vote(['lead', 'release']);
+  const applied = await runHeadlessCommand(f.options, 'apply', 'draft');
+  assert.equal(applied.code, 0);
+  assert.equal(applied.packet.receipt, prepared.packet.receipt);
+  assert.deepEqual(f.applied, ['inspect']);
+});
 
 for (const profile of ['small', 'medium', 'corporate'] as const) {
   test(profile + ' uses distributed human approvals through the ordinary supervised entry', async (t) => {

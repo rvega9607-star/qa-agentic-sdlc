@@ -141,7 +141,15 @@ function validateManifest(m: BrokerManifest, e: ChangeEnvelope) {
   if (m.actions.filter((a) => a.kind !== 'cleanup' && !a.optional).length > m.maxEffects)
     throw new Error('Required actions exceed budget');
 }
-type Run = { receipt: string; stream: string; envelope: string; state: string; revoked: number; manifest: string };
+type Run = {
+  receipt: string;
+  stream: string;
+  envelope: string;
+  state: string;
+  outcome: PhaseOutcome | null;
+  revoked: number;
+  manifest: string;
+};
 type Effect = { state: 'pending' | 'applied' | 'absent' };
 interface CompletionDetails {
   incident?: LearningIncident;
@@ -789,6 +797,7 @@ export class LocalApprovalBroker implements ReceiptStore {
     const r = this.run(receipt);
     return {
       state: r.state,
+      outcome: r.outcome,
       revoked: Boolean(r.revoked),
       effects: this.db.prepare('SELECT id,state FROM effects WHERE receipt=? ORDER BY id').all(receipt),
     };
