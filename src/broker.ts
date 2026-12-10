@@ -1,9 +1,17 @@
 import { DatabaseSync } from 'node:sqlite';
-import type { KeyObject } from 'node:crypto';
+import { createPublicKey, type KeyObject } from 'node:crypto';
 import { approvalBytes, checkDecision, digest, type ChangeEnvelope } from './policy.ts';
 import { nextPhase, type Next, type PhaseOutcome, type ReceiptStore } from './orchestrator.ts';
 import type { ManualReference } from './manual-memory.ts';
 import { phaseIncident, type LearningIncident } from './learning.ts';
+import {
+  teamApprovalBytes,
+  teamApprovalRequirements,
+  teamPolicyDigest,
+  verifyTeamApprovals,
+  type TeamContext,
+  type TeamPolicy,
+} from './team-governance.ts';
 
 /** Constructed by the trusted host. A destination names a tenant and exact resource namespace. */
 export interface BrokerAction {
@@ -32,12 +40,43 @@ export interface EffectAdapter {
     ownershipKey?: string,
   ): Promise<'applied' | 'unknown' | 'absent'>;
 }
+type HumanProof = { signerId: string; signature: Buffer };
+type StoredProof = { signerId: string; signature: string };
+/** All methods run inside the protected scheduler. Workers never supply a roster, classification, or vote. */
+export interface BrokerTeamHost {
+  readonly tenant: string;
+  readonly project: string;
+  readonly profile: TeamPolicy['profile'];
+  /** Return the current protected policy and an independently provisioned digest. */
+  authority(): { policy: TeamPolicy; pinnedPolicyDigest: string; generation: number };
+  subject(
+    envelope: Readonly<ChangeEnvelope>,
+    manifest: Readonly<BrokerManifest>,
+  ): { storyId: string; requesterId: string; environment: string };
+  classify(
+    envelope: Readonly<ChangeEnvelope>,
+    action: Readonly<BrokerAction>,
+  ): {
+    tenant: string;
+    project: string;
+    environment: string;
+    capabilities: readonly string[];
+    productionEffect: boolean;
+  };
+  /** Return current, authenticated, unwithdrawn approvals for the exact displayed bytes. */
+  approvals(payloadDigest: string): readonly HumanProof[];
+  /** An Ed25519 service attestation for the existing dispatcher, never an organizational vote. */
+  attest(approval: Buffer): Buffer;
+}
 export interface BrokerHost {
   ownerId: string;
   ownerKey: KeyObject;
   adapters: ReadonlyMap<string, EffectAdapter>;
   /** Consult protected project, role, destination and provider grants for this invocation. */
   permits(envelope: ChangeEnvelope, action: Readonly<BrokerAction>): boolean;
+  /** Independently confirm that this tenant-scoped cleanup adapter still has its bounded recovery grant. */
+  permitsOwnedCleanup?(envelope: ChangeEnvelope, action: Readonly<BrokerAction>): boolean;
+  team?: BrokerTeamHost;
   /** Trusted, read-only provider lookup for the original merge operation and current protected head. */
   confirmMerge?(
     envelope: Readonly<ChangeEnvelope>,
@@ -113,9 +152,25 @@ interface CompletionDetails {
 export class LocalApprovalBroker implements ReceiptStore {
   private readonly db: DatabaseSync;
   private readonly host: BrokerHost;
+  private readonly team: Readonly<BrokerTeamHost> | undefined;
+  private readonly signer: { id: string; key: KeyObject };
 
   constructor(databasePath: string, host: BrokerHost) {
     this.host = host;
+    this.signer = { id: host.ownerId, key: host.ownerKey };
+    const t = host.team;
+    this.team = t
+      ? Object.freeze({
+          tenant: t.tenant,
+          project: t.project,
+          profile: t.profile,
+          authority: t.authority.bind(t),
+          subject: t.subject.bind(t),
+          classify: t.classify.bind(t),
+          approvals: t.approvals.bind(t),
+          attest: t.attest.bind(t),
+        })
+      : undefined;
     this.db = new DatabaseSync(databasePath);
     this.db.exec(`
       PRAGMA busy_timeout=5000;
@@ -134,7 +189,46 @@ export class LocalApprovalBroker implements ReceiptStore {
         case_receipt TEXT NOT NULL REFERENCES runs(receipt));
       CREATE TABLE IF NOT EXISTS review_verdicts (receipt TEXT PRIMARY KEY REFERENCES runs(receipt), digest TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS merges (stream TEXT PRIMARY KEY REFERENCES streams(id), receipt TEXT NOT NULL REFERENCES runs(receipt), merged_sha TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS deployment_identity (singleton INTEGER PRIMARY KEY CHECK(singleton=1), identity TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS team_decisions (receipt TEXT PRIMARY KEY REFERENCES runs(receipt), policy TEXT NOT NULL,
+        payload TEXT NOT NULL, decision TEXT NOT NULL, proofs TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS team_streams (stream TEXT PRIMARY KEY REFERENCES streams(id), story TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS team_authorities (generation INTEGER PRIMARY KEY, digest TEXT NOT NULL UNIQUE);
     `);
+    try {
+      this.atomic(() => {
+        const t = this.team;
+        if (
+          t &&
+          (![t.tenant, t.project].every((id) => typeof id === 'string' && !!id.trim()) ||
+            !['small', 'medium', 'corporate'].includes(t.profile))
+        ) {
+          throw new Error('Invalid team deployment identity');
+        }
+        const identity = JSON.stringify(
+          t
+            ? [
+                'team',
+                t.tenant,
+                t.project,
+                t.profile,
+                host.ownerId,
+                digest(host.ownerKey.export({ type: 'spki', format: 'der' })),
+              ]
+            : ['solo'],
+        );
+        const pinned = this.db.prepare('SELECT identity FROM deployment_identity WHERE singleton=1').get();
+        if (pinned && pinned.identity !== identity) throw new Error('Broker deployment identity mismatch');
+        if (!pinned) {
+          if (t && this.db.prepare('SELECT 1 FROM streams LIMIT 1').get())
+            throw new Error('Use a fresh team database for an existing solo deployment');
+          this.db.prepare('INSERT INTO deployment_identity VALUES(1,?)').run(identity);
+        }
+      });
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
   }
   close() {
     this.db.close();
@@ -228,15 +322,170 @@ export class LocalApprovalBroker implements ReceiptStore {
         throw new Error('Reviewed candidate, story, case plan or receipt changed');
     }
   }
-  /** Host-only. Verify the owner and freeze the exact action manifest before dispatch. */
-  register(envelope: ChangeEnvelope, signature: Buffer, manifest: BrokerManifest): string {
-    const receipt = checkDecision(envelope, signature, this.host.ownerKey, this.now());
+  private authority() {
+    const t = this.team!;
+    const snapshot = t.authority();
+    const { policy, pinnedPolicyDigest, generation } = snapshot;
+    if (
+      !Number.isSafeInteger(generation) ||
+      generation < 1 ||
+      policy.tenant !== t.tenant ||
+      policy.project !== t.project ||
+      policy.profile !== t.profile ||
+      teamPolicyDigest(policy) !== pinnedPolicyDigest
+    )
+      throw new Error('Team policy or tenant binding changed');
+    const head = this.db
+      .prepare('SELECT generation,digest FROM team_authorities ORDER BY generation DESC LIMIT 1')
+      .get();
+    if (
+      head &&
+      (generation < Number(head.generation) || (generation === head.generation && pinnedPolicyDigest !== head.digest))
+    ) {
+      throw new Error('Stale team policy generation');
+    }
+    return snapshot;
+  }
+  private refreshTeamAuthority() {
+    if (!this.team) return;
+    this.atomic(() => {
+      const { generation, pinnedPolicyDigest } = this.authority();
+      if (!this.db.prepare('SELECT 1 FROM team_authorities WHERE generation=?').get(generation)) {
+        this.db.prepare('INSERT INTO team_authorities VALUES(?,?)').run(generation, pinnedPolicyDigest);
+      }
+    });
+  }
+  private teamRequest(envelope: ChangeEnvelope, manifest: BrokerManifest) {
+    const t = this.team;
+    if (!t || envelope.project !== t.project || envelope.ownerId !== this.signer.id)
+      throw new Error('Wrong team deployment or service identity');
+    const { policy, pinnedPolicyDigest } = this.authority();
+    if (
+      policy.humans.some(
+        (person) =>
+          createPublicKey(person.publicKeyPem).equals(this.signer.key) ||
+          person.id.toLowerCase() === this.signer.id.toLowerCase(),
+      )
+    )
+      throw new Error('Service attestation must be independent of all human signers');
+    const subject = t.subject(envelope, manifest);
+    const capabilities = new Set<string>();
+    let productionEffect = false;
+    for (const action of manifest.actions) {
+      const effect = t.classify(envelope, action);
+      if (
+        effect.tenant !== t.tenant ||
+        effect.project !== t.project ||
+        effect.environment !== subject.environment ||
+        !Array.isArray(effect.capabilities) ||
+        !effect.capabilities.length ||
+        typeof effect.productionEffect !== 'boolean'
+      ) {
+        throw new Error('Action outside approved tenant, project or environment');
+      }
+      capabilities.add(action.tool);
+      for (const capability of effect.capabilities) capabilities.add(capability);
+      productionEffect ||= effect.productionEffect;
+    }
+    const context: TeamContext = {
+      envelope,
+      tenant: t.tenant,
+      storyId: subject.storyId,
+      requesterId: subject.requesterId,
+      environment: subject.environment,
+      capabilities: [...capabilities].sort(),
+      productionEffect,
+    };
+    const bytes = teamApprovalBytes(policy, context);
+    return { context, policy, bytes, payload: digest(bytes), pinnedPolicyDigest };
+  }
+
+  /** Human-facing signing packet built from protected deployment, directory and destination data. */
+  teamApprovalRequest(envelope: ChangeEnvelope, manifest: BrokerManifest) {
+    if (!this.team) return undefined;
     validateManifest(manifest, envelope);
-    if (envelope.ownerId !== this.host.ownerId || manifestDigest(manifest) !== envelope.scopeSha256)
+    if (manifestDigest(manifest) !== envelope.scopeSha256) throw new Error('Unapproved manifest');
+    const { context, policy, bytes, payload, pinnedPolicyDigest } = this.teamRequest(envelope, manifest);
+    return {
+      tenant: context.tenant,
+      project: envelope.project,
+      profile: policy.profile,
+      storyId: context.storyId,
+      requesterId: context.requesterId,
+      environment: context.environment,
+      capabilities: context.capabilities,
+      productionEffect: context.productionEffect,
+      requirements: teamApprovalRequirements(policy, context),
+      policyDigest: pinnedPolicyDigest,
+      payloadDigest: payload,
+      signingBytes: bytes.toString('base64'),
+    };
+  }
+
+  /** Recheck persisted votes against the current directory, destination classification and withdrawal state. */
+  assertTeamAuthorization(receipt: string) {
+    if (!this.team) return;
+    const run = this.run(receipt);
+    const established = this.db.prepare('SELECT * FROM team_decisions WHERE receipt=?').get(receipt);
+    if (!established || run.revoked) throw new Error('Team decision unavailable or revoked');
+    const req = this.teamRequest(JSON.parse(run.envelope), JSON.parse(run.manifest));
+    if (established.policy !== req.pinnedPolicyDigest || established.payload !== req.payload)
+      throw new Error('Team decision changed');
+    const approved = this.team.approvals(req.payload);
+    const proofs = (JSON.parse(String(established.proofs)) as StoredProof[]).map((p) => ({
+      signerId: p.signerId,
+      signature: Buffer.from(p.signature, 'base64'),
+    }));
+    if (
+      proofs.some(
+        (p) =>
+          !approved.some(
+            (v) => v.signerId === p.signerId && Buffer.isBuffer(v.signature) && v.signature.equals(p.signature),
+          ),
+      )
+    ) {
+      throw new Error('Human approval withdrawn');
+    }
+    verifyTeamApprovals(req.policy, req.pinnedPolicyDigest, req.context, proofs, this.now());
+  }
+
+  /** Admin-only human decision, stored in the same transaction as the execution receipt. */
+  teamDecision(receipt: string) {
+    const row = this.db.prepare('SELECT decision FROM team_decisions WHERE receipt=?').get(receipt);
+    if (!row) throw new Error('No recorded team decision');
+    return JSON.parse(String(row.decision)) as ReturnType<typeof verifyTeamApprovals>;
+  }
+
+  /** Legacy solo entry. Team databases can stage a receipt only through organizational quorum. */
+  register(envelope: ChangeEnvelope, signature: Buffer, manifest: BrokerManifest): string {
+    if (this.team) throw new Error('Team approval is required');
+    return this.registerDecision(envelope, manifest, signature).receipt;
+  }
+
+  /** Trusted host entry for solo and team deployments. Workers get only the receipt-bound invoke facade. */
+  registerDecision(envelope: ChangeEnvelope, manifest: BrokerManifest, ownerSignature?: Buffer) {
+    this.refreshTeamAuthority();
+    validateManifest(manifest, envelope);
+    if (envelope.ownerId !== this.signer.id || manifestDigest(manifest) !== envelope.scopeSha256)
       throw new Error('Unapproved manifest');
     for (const a of manifest.actions)
       if (!this.host.adapters.has(a.tool) || !this.host.permits(envelope, a)) throw new Error('Tool grant denied');
     return this.atomic(() => {
+      let signature = ownerSignature;
+      let teamRecord: { decision: ReturnType<typeof verifyTeamApprovals>; proofs: StoredProof[] } | undefined;
+      if (this.team) {
+        if (ownerSignature !== undefined) throw new Error('Team approvals must come from the protected directory');
+        const req = this.teamRequest(envelope, manifest);
+        const approvals = this.team.approvals(req.payload);
+        const decision = verifyTeamApprovals(req.policy, req.pinnedPolicyDigest, req.context, approvals, this.now());
+        teamRecord = {
+          decision,
+          proofs: approvals.map((v) => ({ signerId: v.signerId, signature: v.signature.toString('base64') })),
+        };
+        signature = this.team.attest(approvalBytes(envelope));
+      }
+      if (!signature) throw new Error('Owner signature required');
+      const receipt = checkDecision(envelope, signature, this.signer.key, this.now());
       if (envelope.phase === 'foundation' && envelope.previousReceipt === 'GENESIS') {
         this.db
           .prepare("INSERT OR IGNORE INTO streams(id,project,parent,phase) VALUES(?,?,'GENESIS','foundation')")
@@ -250,6 +499,13 @@ export class LocalApprovalBroker implements ReceiptStore {
         row.parent !== envelope.previousReceipt
       )
         throw new Error('Stale phase or parent');
+      if (teamRecord) {
+        const story = teamRecord.decision.storyId;
+        if (envelope.phase === 'foundation')
+          this.db.prepare('INSERT OR IGNORE INTO team_streams VALUES(?,?)').run(manifest.stream, story);
+        if (this.db.prepare('SELECT story FROM team_streams WHERE stream=?').get(manifest.stream)?.story !== story)
+          throw new Error('Story outside team stream');
+      }
       if (envelope.phase === 'merge' && row.final_sha !== null)
         throw new Error('Candidate already merged on this stream');
       if (
@@ -262,18 +518,34 @@ export class LocalApprovalBroker implements ReceiptStore {
         this.db
           .prepare('INSERT INTO runs(receipt,nonce,stream,envelope,manifest) VALUES(?,?,?,?,?)')
           .run(receipt, envelope.nonce, manifest.stream, JSON.stringify(envelope), JSON.stringify(manifest));
+        if (teamRecord) {
+          const { decision, proofs } = teamRecord;
+          this.db
+            .prepare('INSERT INTO team_decisions VALUES(?,?,?,?,?)')
+            .run(
+              receipt,
+              decision.policyDigest,
+              decision.contextDigest,
+              JSON.stringify(decision),
+              JSON.stringify(proofs),
+            );
+        }
+      } else if (teamRecord) {
+        this.assertTeamAuthorization(receipt);
       }
-      return receipt;
+      return { receipt, signature, verificationKey: this.signer.key };
     });
   }
   async claim(envelope: ChangeEnvelope, receipt: string): Promise<'claimed' | 'conflict'> {
     if (digest(approvalBytes(envelope)) !== receipt) return 'conflict';
+    this.refreshTeamAuthority();
     return this.atomic(() => {
       const row = this.db.prepare('SELECT * FROM runs WHERE receipt=?').get(receipt) as unknown as Run | undefined;
       if (!row || row.state !== 'staged' || row.revoked || this.now().getTime() >= Date.parse(envelope.expiresAt))
         return 'conflict';
       try {
         this.checkReviewChain(envelope, JSON.parse(row.manifest));
+        this.assertTeamAuthorization(receipt);
       } catch {
         return 'conflict';
       }
@@ -296,7 +568,11 @@ export class LocalApprovalBroker implements ReceiptStore {
     const action = manifest.actions.find((a) => a.id === id);
     if (!action) throw new Error('Action outside signed scope');
     const adapter = this.host.adapters.get(action.tool);
-    if (!adapter || !this.host.permits(envelope, action)) throw new Error('Tool grant denied');
+    const permitted =
+      action.kind === 'cleanup' && this.host.permitsOwnedCleanup
+        ? this.host.permitsOwnedCleanup(envelope, action)
+        : this.host.permits(envelope, action);
+    if (!adapter || !permitted) throw new Error('Tool grant denied');
     const ownershipKey =
       action.kind === 'ordinary' ? undefined : digest(JSON.stringify([receipt, action.destination, action.resource]));
     return {
@@ -311,9 +587,16 @@ export class LocalApprovalBroker implements ReceiptStore {
   }
   /** Worker-facing facade binds the receipt server-side and accepts only a predeclared action ID. */
   async invoke(receipt: string, id: string): Promise<void> {
+    if (this.team) {
+      // A rotated roster can block new effects while leaving already-owned compensation available.
+      const run = this.run(receipt);
+      const manifest: BrokerManifest = JSON.parse(run.manifest);
+      if (manifest.actions.find((a) => a.id === id)?.kind !== 'cleanup') this.refreshTeamAuthority();
+    }
     const op = this.atomic(() => {
       const op = this.prepareEffect(receipt, id);
       const { run, manifest, envelope, action } = op;
+      if (action.kind !== 'cleanup') this.assertTeamAuthorization(receipt);
       const previous = this.effect(receipt, id);
       if (previous?.state === 'applied') return undefined;
       if (run.state !== 'active' && !(run.state === 'reconcile' && action.kind === 'cleanup'))
@@ -410,10 +693,12 @@ export class LocalApprovalBroker implements ReceiptStore {
     details?: CompletionDetails,
     recoveredMergeId?: string,
   ) {
+    if (outcome === 'accepted') this.refreshTeamAuthority();
     this.atomic(() => {
       const run = this.run(receipt);
       const manifest: BrokerManifest = JSON.parse(run.manifest);
       const envelope: ChangeEnvelope = JSON.parse(run.envelope);
+      if (outcome === 'accepted') this.assertTeamAuthorization(receipt);
       if (recoveredMergeId) {
         if (run.state !== 'reconcile' || run.revoked || envelope.phase !== 'merge')
           throw new Error('Merge recovery no longer current');

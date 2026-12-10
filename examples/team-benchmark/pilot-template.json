@@ -1,0 +1,314 @@
+{
+  "version": 1,
+  "source": "synthetic",
+  "minTeams": 3,
+  "minPairs": 10,
+  "roles": {
+    "baseline": ["qa-lead"],
+    "candidate": ["orchestrator", "reviewer", "qa-lead"]
+  },
+  "teams": [
+    {
+      "id": "demo-small",
+      "segment": "small",
+      "onboardingMinutes": {
+        "baseline": 30,
+        "candidate": 20
+      }
+    },
+    {
+      "id": "demo-medium",
+      "segment": "medium",
+      "onboardingMinutes": {
+        "baseline": 40,
+        "candidate": 75
+      }
+    },
+    {
+      "id": "demo-enterprise",
+      "segment": "enterprise",
+      "onboardingMinutes": {
+        "baseline": 45,
+        "candidate": 60
+      }
+    }
+  ],
+  "runs": [
+    {
+      "team": "demo-small",
+      "segment": "small",
+      "storyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "baseline",
+      "oracle": "accept",
+      "decision": "accept",
+      "firstPassCases": 2,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 8,
+      "timeToEvidenceMinutes": 30,
+      "roleCostUsdMicros": {
+        "qa-lead": 12000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-small",
+      "segment": "small",
+      "storyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "candidate",
+      "oracle": "accept",
+      "decision": "accept",
+      "firstPassCases": 2,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 5,
+      "timeToEvidenceMinutes": 25,
+      "roleCostUsdMicros": {
+        "orchestrator": 1000000,
+        "reviewer": 1000000,
+        "qa-lead": 6000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-small",
+      "segment": "small",
+      "storyHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "baseline",
+      "oracle": "block",
+      "decision": "block",
+      "firstPassCases": 1,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 8,
+      "timeToEvidenceMinutes": 30,
+      "roleCostUsdMicros": {
+        "qa-lead": 12000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-small",
+      "segment": "small",
+      "storyHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "candidate",
+      "oracle": "block",
+      "decision": "block",
+      "firstPassCases": 1,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 5,
+      "timeToEvidenceMinutes": 25,
+      "roleCostUsdMicros": {
+        "orchestrator": 1000000,
+        "reviewer": 1000000,
+        "qa-lead": 6000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-medium",
+      "segment": "medium",
+      "storyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "baseline",
+      "oracle": "accept",
+      "decision": "accept",
+      "firstPassCases": 2,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 8,
+      "timeToEvidenceMinutes": 30,
+      "roleCostUsdMicros": {
+        "qa-lead": 12000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-medium",
+      "segment": "medium",
+      "storyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "candidate",
+      "oracle": "accept",
+      "decision": "accept",
+      "firstPassCases": 2,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 5,
+      "timeToEvidenceMinutes": 25,
+      "roleCostUsdMicros": {
+        "orchestrator": 1000000,
+        "reviewer": 1000000,
+        "qa-lead": 6000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-medium",
+      "segment": "medium",
+      "storyHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "baseline",
+      "oracle": "block",
+      "decision": "block",
+      "firstPassCases": 1,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 8,
+      "timeToEvidenceMinutes": 30,
+      "roleCostUsdMicros": {
+        "qa-lead": 12000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-medium",
+      "segment": "medium",
+      "storyHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "candidate",
+      "oracle": "block",
+      "decision": "block",
+      "firstPassCases": 1,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 5,
+      "timeToEvidenceMinutes": 25,
+      "roleCostUsdMicros": {
+        "orchestrator": 1000000,
+        "reviewer": 1000000,
+        "qa-lead": 6000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-enterprise",
+      "segment": "enterprise",
+      "storyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "baseline",
+      "oracle": "accept",
+      "decision": "accept",
+      "firstPassCases": 2,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 8,
+      "timeToEvidenceMinutes": 30,
+      "roleCostUsdMicros": {
+        "qa-lead": 12000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-enterprise",
+      "segment": "enterprise",
+      "storyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "candidate",
+      "oracle": "accept",
+      "decision": "accept",
+      "firstPassCases": 2,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 5,
+      "timeToEvidenceMinutes": 25,
+      "roleCostUsdMicros": {
+        "orchestrator": 1000000,
+        "reviewer": 1000000,
+        "qa-lead": 6000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-enterprise",
+      "segment": "enterprise",
+      "storyHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "baseline",
+      "oracle": "block",
+      "decision": "block",
+      "firstPassCases": 1,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 8,
+      "timeToEvidenceMinutes": 30,
+      "roleCostUsdMicros": {
+        "qa-lead": 12000000
+      },
+      "sharedCostUsdMicros": 500000
+    },
+    {
+      "team": "demo-enterprise",
+      "segment": "enterprise",
+      "storyHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "selectionHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focusedCases": 1,
+      "e2eCases": 1,
+      "arm": "candidate",
+      "oracle": "block",
+      "decision": "block",
+      "firstPassCases": 1,
+      "recoveredFlakes": 0,
+      "allocatedFixtures": 1,
+      "verifiedCleanups": 1,
+      "reviewerReworkMinutes": 5,
+      "timeToEvidenceMinutes": 25,
+      "roleCostUsdMicros": {
+        "orchestrator": 1000000,
+        "reviewer": 1000000,
+        "qa-lead": 6000000
+      },
+      "sharedCostUsdMicros": 500000
+    }
+  ]
+}

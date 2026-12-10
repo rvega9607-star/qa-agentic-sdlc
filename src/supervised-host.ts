@@ -108,18 +108,21 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
       }
     }
     draft.envelope.scopeSha256 = manifestDigest(draft.manifest);
-    return draft;
+    const teamApproval = broker.teamApprovalRequest(draft.envelope, draft.manifest);
+    return { ...draft, teamApproval };
   }
   return Object.freeze({
     prepare,
-    async apply(draftId: string, signature: Buffer) {
+    async apply(draftId: string, ownerSignature?: Buffer) {
       const draft = await prepare(draftId);
       const e = Object.freeze(draft.envelope);
       const manifest = draft.manifest;
       const actions = new Map(manifest.actions.map((action) => [action.id, Object.freeze(action)]));
       let manual: ProtectedManualPlan | undefined;
       let featureMapped = false;
-      const receipt = broker.register(e, signature, manifest);
+      const { receipt, signature, verificationKey } = broker.registerDecision(e, manifest, ownerSignature);
+      if (!draft.teamApproval && !verificationKey.equals(options.ownerKey))
+        throw new Error('Solo host and broker identities differ');
       const now = () => options.now?.() ?? new Date();
 
       async function candidate() {
@@ -326,6 +329,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
           }
           await broker.invoke(receipt, id);
           await currentGrant(id);
+          broker.assertTeamAuthorization(receipt);
           const status = broker.status(receipt);
           if (!active || status.state !== 'active' || status.revoked || now().getTime() >= Date.parse(e.expiresAt))
             throw new Error('Worker result grant expired');
@@ -373,7 +377,7 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
         return dispatchApproved(
           e,
           signature,
-          options.ownerKey,
+          verificationKey,
           store,
           {
             async applyExact(_key, _envelope, roles, packet) {
