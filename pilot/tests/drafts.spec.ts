@@ -1,5 +1,7 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { basename } from 'node:path';
+import { parameter } from 'allure-js-commons';
 import { caseFromTitle } from '../catalog.ts';
 
 class DraftPage {
@@ -15,6 +17,10 @@ class DraftPage {
     this.error = page.getByRole('alert');
   }
   async open(id: string) { await this.page.goto('/drafts/' + id); }
+  async selectFromList(title: string) {
+    await this.page.getByRole('link', { name: 'All drafts', exact: true }).click();
+    await this.page.getByRole('link', { name: title, exact: true }).click();
+  }
   async save(title: string) {
     await this.title.fill(title);
     await this.page.getByRole('button', { name: 'Save' }).click();
@@ -25,6 +31,8 @@ type Draft = { id: string; initialTitle: string; editor: DraftPage };
 const test = base.extend<{ draft: Draft }>({
   draft: async ({ request, context, page, baseURL }, use, info) => {
     if (!baseURL) throw new Error('A loopback origin is required');
+    await parameter('PilotAttempt', String(info.retry));
+    await parameter('PilotRun', basename(process.env.PILOT_RUN_DIR!));
     const id = randomUUID();
     const initialTitle = 'Example ' + id;
     const headers = { 'X-Pilot-Owner': randomUUID(), 'X-Pilot-Case': caseFromTitle(info.title) };
@@ -48,21 +56,23 @@ const test = base.extend<{ draft: Draft }>({
   },
 });
 
-test('DRAFT-C1 rejects a whitespace-only title and preserves the saved value', async ({ draft }) => {
+test('D17-C1 rejects a whitespace-only title and preserves the saved value', async ({ draft }) => {
   await draft.editor.save('   ');
   await expect(draft.editor.error).toHaveText('Enter a title');
   await draft.editor.open(draft.id);
   await expect(draft.editor.title).toHaveValue(draft.initialTitle);
 });
 
-test('DRAFT-C2 confirms a successful save', async ({ draft }) => {
+test('D17-C2 confirms a successful save', async ({ draft }) => {
   await draft.editor.save('Reviewed title');
   await expect(draft.editor.feedback).toHaveText('Saved');
 });
 
-test('DRAFT-E1 reopens an edited draft and displays its new title', async ({ draft }) => {
+test('D17-E1 reopens an edited draft and displays its new title', async ({ draft }) => {
+  await draft.editor.selectFromList(draft.initialTitle);
+  await expect(draft.editor.title).toHaveValue(draft.initialTitle);
   await draft.editor.save('Release candidate');
   await expect(draft.editor.feedback).toHaveText('Saved');
-  await draft.editor.open(draft.id);
+  await draft.editor.selectFromList('Release candidate');
   await expect(draft.editor.title).toHaveValue('Release candidate');
 });

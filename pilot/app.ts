@@ -6,7 +6,7 @@ type OwnedDraft = { owner: string; caseId: CaseId; title: string };
 type Allocation = { created: number; removed: number };
 const identifier = /^[a-f0-9-]{36}$/;
 const template = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Draft editor</title>
-<main><h1>Draft editor</h1><form><label>Title <input id="title" required></label>
+<main><a href="/drafts">All drafts</a><h1>Draft editor</h1><form><label>Title <input id="title" required></label>
 <button type="submit">Save</button></form><p role="status"></p><p role="alert"></p></main>
 <script type="module" src="/client.js"></script></html>`;
 const client = `const path = '/api' + location.pathname;
@@ -22,6 +22,17 @@ document.querySelector('form').addEventListener('submit', async event => {
   alert.textContent = result.ok ? '' : data.message;
   status.textContent = result.ok ? data.message : '';
 });`;
+const listTemplate = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Drafts</title>
+<main><h1>Drafts</h1><ul id="drafts"></ul></main><script type="module" src="/list.js"></script></html>`;
+const listClient = `const response = await fetch('/api/drafts');
+for (const draft of await response.json()) {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = '/drafts/' + draft.id;
+  link.textContent = draft.title;
+  item.append(link);
+  document.querySelector('#drafts').append(item);
+}`;
 
 async function readTitle(request: IncomingMessage): Promise<string> {
   let body = '';
@@ -51,10 +62,18 @@ export async function startApp(fault = false) {
       return reply(403, '{}');
     }
     if (request.method === 'GET' && url === '/client.js') return reply(200, client, 'text/javascript');
+    if (request.method === 'GET' && url === '/list.js') return reply(200, listClient, 'text/javascript');
+    if (request.method === 'GET' && url === '/drafts') return reply(200, listTemplate, 'text/html');
     if (request.method === 'GET' && /^\/drafts\/[a-f0-9-]{36}$/.test(url)) return reply(200, template, 'text/html');
     const match = /^\/api\/drafts\/([a-f0-9-]{36})$/.exec(url);
     const owner = request.headers['x-pilot-owner'];
-    if (!match || typeof owner !== 'string' || !identifier.test(owner)) return reply(404, '{}');
+    if (typeof owner !== 'string' || !identifier.test(owner)) return reply(404, '{}');
+    if (request.method === 'GET' && url === '/api/drafts') {
+      const visible = Array.from(drafts.entries()).filter(([, draft]) => draft.owner === owner)
+        .map(([id, draft]) => ({ id, title: draft.title }));
+      return reply(200, JSON.stringify(visible));
+    }
+    if (!match) return reply(404, '{}');
     const id = match[1]!;
     const existing = drafts.get(id);
     try {
