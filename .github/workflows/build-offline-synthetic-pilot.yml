@@ -1,0 +1,45 @@
+name: Offline synthetic pilot dependencies
+on:
+  push:
+    branches: [build/qa-audit-toolchain]
+    paths: ['.github/workflows/build-offline-synthetic-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: bac546a7d16ffbf485eaae4a6d88863c56a7d8a2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.13.1'
+          package-manager-cache: false
+      - name: Package lockfile-matched registry downloads for local use
+        working-directory: pilot
+        run: |
+          mkdir "$RUNNER_TEMP/offline-pilot"
+          npm ci --ignore-scripts --no-audit --no-fund --cache "$RUNNER_TEMP/pilot-cache"
+          tar -czf "$RUNNER_TEMP/offline-pilot/registry-cache.tgz" -C "$RUNNER_TEMP/pilot-cache" _cacache
+          cp package-lock.json "$RUNNER_TEMP/offline-pilot/verified-lock.json"
+      - name: Fetch and checksum the signed-release Windows runtime
+        working-directory: ${{ runner.temp }}/offline-pilot
+        run: |
+          set -euo pipefail
+          archive=OpenJDK17U-jre_x64_windows_hotspot_17.0.18_8.zip
+          upstream="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.18%2B8"
+          curl --fail --location --retry 3 -o "$archive" "$upstream/$archive"
+          curl --fail --location --retry 3 -o runtime.sha256 "$upstream/$archive.sha256.txt"
+          expected=$(cut -d' ' -f1 runtime.sha256)
+          [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+          echo "$expected  $archive" | sha256sum --check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-pilot-offline-tools
+          path: ${{ runner.temp }}/offline-pilot/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
