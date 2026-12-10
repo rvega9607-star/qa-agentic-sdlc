@@ -1,0 +1,25 @@
+{
+  "status": "illustrative-only",
+  "story": {
+    "provider": "speckit",
+    "project": "demo",
+    "key": "DRAFT-17",
+    "revision": "example-v1"
+  },
+  "appBuild": "synthetic-contract-v1",
+  "caseId": "D17-C2",
+  "outcome": "blocked",
+  "expected": "La vista confirma que el título se guardó",
+  "actual": "Pendiente de exploración aprobada",
+  "steps": [],
+  "candidateInteraction": {
+    "routeTemplate": "/drafts/:id",
+    "action": "click",
+    "locator": "getByRole('button', {name: 'Guardar'})",
+    "candidateEndpoint": "PATCH /api/drafts/:id",
+    "stateField": "desconocido hasta observar código o instrumentación aprobada"
+  },
+  "dataRecipe": "Un borrador por caso, creado por ID propio. Borrar y verificar ausencia al terminar.",
+  "cleanup": "not-needed",
+  "privateEvidenceIds": []
+}

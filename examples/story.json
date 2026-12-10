@@ -1,0 +1,50 @@
+{
+  "ref": {
+    "provider": "speckit",
+    "project": "demo",
+    "key": "DRAFT-17",
+    "revision": "example-v1"
+  },
+  "feature": "drafts",
+  "actor": "Editor",
+  "criteria": [
+    {
+      "id": "AC1",
+      "behavior": "Un título compuesto solo por espacios mantiene el borrador sin guardar y muestra un error visible."
+    },
+    {
+      "id": "AC2",
+      "behavior": "El editor puede cambiar el título, guardar y volver a abrir el mismo borrador con el título persistido."
+    }
+  ],
+  "requested": 2,
+  "cases": [
+    {
+      "id": "D17-C1",
+      "kind": "functional",
+      "criteria": [
+        "AC1"
+      ],
+      "intentKey": "blank-title-rejection",
+      "expected": "El error aparece junto al campo; al reabrir se conserva el título anterior."
+    },
+    {
+      "id": "D17-C2",
+      "kind": "functional",
+      "criteria": [
+        "AC2"
+      ],
+      "intentKey": "save-confirmation",
+      "expected": "La vista confirma que se guardó el cambio."
+    },
+    {
+      "id": "D17-E1",
+      "kind": "e2e",
+      "criteria": [
+        "AC2"
+      ],
+      "intentKey": "recover-saved-draft-from-list",
+      "expected": "El usuario abre desde la lista, edita, guarda, vuelve a la lista y reabre el registro con el título nuevo."
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "owner": {
+    "displayName": "Rubén Vega",
+    "githubUserId": null,
+    "githubLogin": null
+  },
+  "models": {
+    "astra": {
+      "id": "gpt-6.2-astra",
+      "reasoning": "high",
+      "fallback": false
+    },
+    "maximal": {
+      "id": "gpt-6.2-astra",
+      "reasoning": "max",
+      "fallback": false
+    },
+    "standard": {
+      "id": "gpt-6.2-sol",
+      "reasoning": "medium"
+    }
+  },
+  "roles": {
+    "orchestrator": "astra",
+    "spec-validator": "standard",
+    "case-designer": "standard",
+    "feature-expert": "standard",
+    "manual-tester": "standard",
+    "coder": "maximal",
+    "reviewer": "maximal",
+    "pr-steward": "standard",
+    "runner": "standard",
+    "diagnostician": "standard",
+    "pipeline-health": "standard",
+    "release": "standard",
+    "learner": "standard"
+  },
+  "story": {
+    "minimumFocused": 1,
+    "maximumFocused": 6,
+    "requiredE2E": 1
+  },
+  "features": {
+    "sources": [],
+    "modules": [],
+    "mapRevision": null
+  },
+  "execution": {
+    "environments": {
+      "qa": {
+        "origins": [],
+        "tenant": null,
+        "buildIdentity": null
+      },
+      "staging": {
+        "origins": [],
+        "tenant": null,
+        "buildIdentity": null
+      }
+    },
+    "selections": [
+      "story",
+      "smoke",
+      "regression",
+      "case-ids"
+    ],
+    "candidateBranch": null,
+    "requiredReleaseSelection": null,
+    "runnerCommands": [
+      "install-locked",
+      "typecheck",
+      "lint",
+      "format-check",
+      "unit",
+      "duplicate-check",
+      "pw-list",
+      "pw-run",
+      "allure-generate",
+      "health-check"
+    ]
+  },
+  "mcp": {
+    "specKit": {
+      "transport": "local-read",
+      "roots": []
+    },
+    "jira": {
+      "server": null,
+      "projects": []
+    },
+    "ado": {
+      "server": null,
+      "projects": []
+    },
+    "playwright": {
+      "server": null,
+      "isolatedProfiles": true
+    },
+    "slack": {
+      "server": null,
+      "channels": []
+    },
+    "teams": {
+      "server": null,
+      "tenant": null,
+      "channels": []
+    },
+    "github": {
+      "server": null,
+      "repositories": []
+    }
+  },
+  "evidence": {
+    "media": "local-private",
+    "ciPublish": "aggregate-only",
+    "maxDaysLocal": 7
+  },
+  "cost": {
+    "maxFeatureExpertsPerStory": 2,
+    "maxDiagnosticIterationsPerApproval": 2,
+    "budgetTokensPerStory": null
+  },
+  "release": {
+    "adapter": null,
+    "rollback": null,
+    "productionEnabled": false
+  }
+}

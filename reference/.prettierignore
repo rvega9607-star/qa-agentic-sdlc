@@ -1,0 +1,7 @@
+.qa-private
+allure-results
+allure-report
+node_modules
+dist
+coverage
+vendor
