@@ -2,10 +2,15 @@ name: QA code quality
 
 on:
   workflow_call:
+    inputs:
+      integrated:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   quality:
@@ -45,3 +50,10 @@ jobs:
         env:
           QUALITY_CHECK: ${{ matrix.check }}
         run: node quality/prove-gate.mjs "$QUALITY_CHECK"
+
+  report:
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.integrated
+    needs: quality
+    uses: ./.github/workflows/qa-report.yml
+    with:
+      results: ${{ toJSON(needs.*.result) }}

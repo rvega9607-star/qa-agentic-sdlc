@@ -2,6 +2,13 @@ name: Synthetic browser pilot
 
 on:
   workflow_call:
+    outputs:
+      observed:
+        description: Selected cases and reconciled reporter outcomes
+        value: ${{ jobs.pilot.outputs.observed }}
+      rehearsal:
+        description: Separate expected-failure verification
+        value: ${{ jobs.pilot.outputs.rehearsal }}
     inputs:
       integrated:
         type: boolean
@@ -36,10 +43,16 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   pilot:
+    permissions:
+      contents: read
     name: Synthetic Playwright and Allure
+    outputs:
+      observed: ${{ steps.selected.outputs.pilot }}
+      rehearsal: ${{ steps.rehearsal.outputs.pilot }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -71,18 +84,31 @@ jobs:
         working-directory: pilot
         run: npm run test:contracts
       - name: Run selected synthetic cases
+        id: selected
         working-directory: pilot
         env:
           SELECTION: ${{ inputs.selection || 'story' }}
           CASE_IDS: ${{ inputs.case_ids }}
           ENVIRONMENT: ${{ inputs.target_environment || 'qa' }}
-          FAULT: ${{ inputs.fault_confirmation || false }}
+          FAULT: 'true'
         shell: bash
         run: |
           args=(--selection "$SELECTION" --case-ids "$CASE_IDS" --environment "$ENVIRONMENT")
           if [[ "$FAULT" == true ]]; then args+=(--fault-confirmation); fi
           npm test -- "${args[@]}"
       - name: Confirm a failed assertion blocks the pilot and appears in Allure
+        id: rehearsal
         if: github.event_name != 'workflow_dispatch'
         working-directory: pilot
         run: node rehearsal.ts
+
+  report:
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.integrated
+    needs: pilot
+    uses: ./.github/workflows/qa-report.yml
+    with:
+      results: ${{ toJSON(needs.*.result) }}
+      observed: ${{ needs.pilot.outputs.observed }}
+      browser_expected: true
+      selection: ${{ inputs.selection }}
+      environment: qa

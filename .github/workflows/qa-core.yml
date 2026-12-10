@@ -9,10 +9,13 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   quality:
     uses: ./.github/workflows/code-quality.yml
+    with:
+      integrated: true
   browser:
     uses: ./.github/workflows/qa-pilot.yml
     with:
@@ -34,18 +37,32 @@ jobs:
       - name: Run the offline policy suite
         run: npm run test:policy
 
+  report:
+    if: always()
+    needs: [contracts, quality, browser]
+    uses: ./.github/workflows/qa-report.yml
+    with:
+      results: ${{ toJSON(needs.*.result) }}
+      observed: ${{ needs.browser.outputs.observed }}
+      rehearsal: ${{ needs.browser.outputs.rehearsal }}
+      browser_expected: true
+      rehearsal_case: ${{ github.event_name != 'workflow_dispatch' && 'D17-C2' || '' }}
+      selection: story
+      environment: qa
+
   required:
     name: QA core policy tests
     if: always()
-    needs: [contracts, quality, browser]
+    needs: [contracts, quality, browser, report]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Require every QA suite to succeed
         env:
+          REPORT: ${{ needs.report.result }}
           CONTRACTS: ${{ needs.contracts.result }}
           QUALITY: ${{ needs.quality.result }}
           BROWSER: ${{ needs.browser.result }}
         shell: bash
         run: |
-          [[ "$CONTRACTS" == success && "$QUALITY" == success && "$BROWSER" == success ]]
+          [[ "$CONTRACTS" == success && "$QUALITY" == success && "$BROWSER" == success && "$REPORT" == success ]]

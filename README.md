@@ -55,7 +55,9 @@ The [manual handoff](examples/manual-handoff.json) shows what the tester passes 
 | --- | --- |
 | [Agent instructions](AGENTS.md) and [role skills](agents/) | Model routing, handoffs, tool privileges and failure handling |
 | [Supervised workflow](docs/supervised-workflow.md) | Runtime setup, phase contracts, signed review, final-SHA release checks and project onboarding |
+| [Team adoption](docs/team-adoption.md) and [onboarding](docs/team-onboarding.md) | Choose a solo, small, medium or corporate approval policy and check whether your project is ready to use it |
 | [QA browser pilot](docs/qa-pilot.md) | Run a selected story locally or from GitHub Actions, inspect private Allure results and rehearse failure |
+| [CI Markdown reports](docs/ci-reports.md) | Download the run and attempt summary, find failed case IDs and job steps, and check Allure and fixture cleanup |
 | [Code quality](docs/code-quality.md) and [skill evaluation](docs/skill-evaluation.md) | Reproduce the compiler, lint, format and clone checks, and compare expert and baseline trials |
 | [Human approval protocol](docs/gates.md) | Drafts, signatures, expiry, idempotency and recovery |
 | [Reusable manual handoffs](docs/manual-handoffs.md) | Private per-case observations, indexed references and direct lookup for coding |

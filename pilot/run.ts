@@ -1,13 +1,13 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { startApp } from './app.ts';
 import { selectCases } from './catalog.ts';
-import { assessReports, inventory, playwrightRows, reportRows } from './reports.ts';
+import { assessReports, inventory, playwrightRows, readAllureRows, readPlaywrightRows } from './reports.ts';
 
 const require = createRequire(import.meta.url);
 const root = dirname(fileURLToPath(import.meta.url));
@@ -56,22 +56,33 @@ async function main() {
   let failedPlaywrightCases: string[] = [];
   let failedAllureCases: string[] = [];
   let clean = false;
+  let discoveredIds: string[] | undefined;
+  let pw: Awaited<ReturnType<typeof readPlaywrightRows>> | undefined;
+  let allure: Awaited<ReturnType<typeof readAllureRows>> | undefined;
+  async function generateAllureHtml() {
+    const raw = join(dir, 'allure-results');
+    if (!(await readdir(raw)).some(name => name.endsWith('-result.json'))) return false;
+    const htmlDir = join(dir, 'allure-report');
+    const generation = await runChild(generate(['generate', raw, '-o', htmlDir]));
+    return generation === 0 && (await stat(join(htmlDir, 'index.html'))).size > 0;
+  }
   try {
     const listing = await playwright(true);
     if (listing || interrupted) throw new Error('Discovery interrupted or failed');
     const found = playwrightRows(JSON.parse(await readFile(join(dir, 'discovery.json'), 'utf8')), true);
+    discoveredIds = found.map(row => row.id);
     discovered = inventory(expected, found);
     if (!discovered) throw new Error('The selected and discovered cases differ');
     testingStatus = await playwright(false);
-    const files = await readdir(join(dir, 'allure-results'));
-    if (!files.some(name => name.endsWith('-result.json'))) throw new Error('Allure produced no case results');
-    const htmlDir = join(dir, 'allure-report');
-    const generation = await runChild(generate(['generate', join(dir, 'allure-results'), '-o', htmlDir]));
-    allureHtml = generation === 0 && (await stat(join(htmlDir, 'index.html'))).size > 0;
-    const { playwright: pw, allure } = await reportRows(dir);
-    reportGatePassed = assessReports(expected, pw, allure);
-    failedPlaywrightCases = pw.filter(row => row.status === 'failed').map(row => row.id);
-    failedAllureCases = allure.filter(row => row.status === 'failed').map(row => row.id);
+    const [pwData, allureData, html] = await Promise.allSettled([
+      readPlaywrightRows(dir), readAllureRows(dir), generateAllureHtml(),
+    ]);
+    if (pwData.status === 'fulfilled') pw = pwData.value;
+    if (allureData.status === 'fulfilled') allure = allureData.value;
+    allureHtml = html.status === 'fulfilled' && html.value;
+    reportGatePassed = pw !== undefined && allure !== undefined && assessReports(expected, pw, allure);
+    failedPlaywrightCases = (pw ?? []).filter(row => row.status === 'failed').map(row => row.id);
+    failedAllureCases = (allure ?? []).filter(row => row.status === 'failed').map(row => row.id);
     clean = expected.every(id => app.cleanupFor(id)) && app.remaining() === 0;
     verified = testingStatus === 0 && reportGatePassed && clean && allureHtml && !interrupted;
     if (!verified) throw new Error('QA pilot failed. See its private reports and cleanup evidence.');
@@ -82,6 +93,13 @@ async function main() {
     finally { await app.close(); process.off('SIGTERM', stop); process.off('SIGINT', stop); }
     console.log(JSON.stringify(summary));
     console.log('Private reports:', dir);
+    if (process.env.GITHUB_OUTPUT) {
+      const publicResult = { sourceRunId: process.env.GITHUB_RUN_ID, sourceAttempt: process.env.GITHUB_RUN_ATTEMPT,
+        selected: expected, discovered: discoveredIds, playwright: pw,
+        allure, allureHtml, cleanupPassed: clean, remainingFixtures: summary.remainingFixtures,
+        exitCode: testingStatus, interrupted };
+      await appendFile(process.env.GITHUB_OUTPUT, 'pilot=' + JSON.stringify(publicResult) + '\n');
+    }
   }
 }
 

@@ -46,8 +46,11 @@ export function allureRow(result: AllureResult, runId: string): Row {
   return { id, status: result.status, attempt: Number(attempt) };
 }
 
-export async function reportRows(dir: string): Promise<{ playwright: Row[]; allure: Row[] }> {
-  const playwright = playwrightRows(JSON.parse(await readFile(join(dir, 'playwright.json'), 'utf8')));
+export async function readPlaywrightRows(dir: string): Promise<Row[]> {
+  return playwrightRows(JSON.parse(await readFile(join(dir, 'playwright.json'), 'utf8')));
+}
+
+export async function readAllureRows(dir: string): Promise<Row[]> {
   const raw = join(dir, 'allure-results');
   const allure: Row[] = [];
   for (const file of await readdir(raw)) {
@@ -55,6 +58,11 @@ export async function reportRows(dir: string): Promise<{ playwright: Row[]; allu
     const result = JSON.parse(await readFile(join(raw, file), 'utf8'));
     allure.push(allureRow(result, basename(dir)));
   }
+  return allure;
+}
+
+export async function reportRows(dir: string): Promise<{ playwright: Row[]; allure: Row[] }> {
+  const [playwright, allure] = await Promise.all([readPlaywrightRows(dir), readAllureRows(dir)]);
   return { playwright, allure };
 }
 

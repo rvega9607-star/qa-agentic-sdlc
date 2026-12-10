@@ -1,0 +1,45 @@
+name: Recover QA run report
+run-name: Report recovery for run ${{ github.event.workflow_run.id }} attempt ${{ github.event.workflow_run.run_attempt }}
+
+on:
+  workflow_run:
+    workflows: ['QA core verification', 'QA code quality', 'Synthetic browser pilot']
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  recover:
+    name: Recover missing Markdown report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the protected reporting code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.13.1'
+          package-manager-cache: false
+      - name: Inspect original artifact metadata and prepare a fallback
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-report.ts recovery
+      - name: Upload the recovered Markdown report
+        if: steps.build.outputs.filename != ''
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.build.outputs.filename }}
+          path: ${{ runner.temp }}/qa-ci-reports/${{ steps.build.outputs.filename }}
+          if-no-files-found: error
+      - name: Link the recovered download
+        if: steps.upload.outcome == 'success'
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: printf '\n[Download the recovered Markdown report](%s)\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
