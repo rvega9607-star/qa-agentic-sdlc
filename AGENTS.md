@@ -10,5 +10,6 @@ The configured human owner approves each phase. A project's [configuration](conf
 6. Record a discrepancy with the specification as a finding. The owner decides whether to change the product, contract or test. Preserve the business assertion and the first-attempt failure record during diagnosis.
 7. Execute a receipt once. If a connection fails after dispatch, reconcile the operation by ID before retrying. On rejection or expiry, keep the draft and pause. A material change to the draft or scope requires a new decision.
 8. The learner proposes rule changes with evidence, regression cases, cost impact, a version and rollback. Approval, privacy and role separation belong to the protected control plane.
+9. Persist manual observations per case in the [private handoff store](docs/manual-handoffs.md). The coder reads the verified case reference before doing additional analysis. Raw evidence stays outside Git.
 
 See the [approval protocol](docs/gates.md) and the [phase table](README.md#follow-one-story).

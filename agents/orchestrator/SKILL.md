@@ -15,6 +15,8 @@ Read the project index, current story revision and preceding receipts. Give each
 
 A versioned task manifest, budget and next approval decision.
 
+For exploration, store the manual index reference in the protected phase receipt. At authoring, resolve that approved reference against the current plan and pass a lazy case reader to the coder. See [manual handoffs](../../docs/manual-handoffs.md).
+
 **Candidate capabilities**
 
 `policy.read`, `task.draft`

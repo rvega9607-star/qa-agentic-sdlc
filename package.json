@@ -9,7 +9,7 @@
   "scripts": {
     "intake": "node src/intake-cli.ts",
     "pretest:policy": "node --test checks/intake.test.ts",
-    "test:policy": "node --test checks/policy.test.ts checks/orchestrator.test.ts checks/health.test.ts"
+    "test:policy": "node --test checks/policy.test.ts checks/orchestrator.test.ts checks/health.test.ts checks/manual-memory.test.ts"
   },
   "license": "MIT",
   "repository": {

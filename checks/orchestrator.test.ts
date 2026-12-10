@@ -6,7 +6,7 @@ import { dispatchApproved, nextPhase, type ReceiptStore } from '../src/orchestra
 
 function scenario() {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-  const envelope: ChangeEnvelope = { project: 'example', storyRevision: 'R1', phase: 'explore',
+  const envelope: ChangeEnvelope = { project: 'example', storyRevision: 'R1', phase: 'cases',
     artifactSha256: digest('plan'), candidateSha: 'a'.repeat(40), previousReceipt: digest('cases'),
     scopeSha256: digest('action manifest'), ownerId: 'human', nonce: 'single-use-receipt-01', expiresAt: '2030-01-01T00:00:00Z' };
   const signature = sign(null, approvalBytes(envelope), privateKey);
