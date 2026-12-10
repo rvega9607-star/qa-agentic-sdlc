@@ -18,6 +18,8 @@ Use one commit and one pull request per logical change. Keep its implementation,
 
 ### PR descriptions and summary comments
 
+Start the title with the primary work item in square brackets, followed by a space and a short description of the change. Use `[AB#<ID>] Preserve draft titles` while this project has no Azure Boards item. For an assigned item, use its real number and put the same reference first in the Work item section.
+
 Use the [PR template](.github/pull_request_template.md) for the opening description and each delivery or verification summary in the PR conversation. Include the work item, Description, What, Why, How, Results and How we tested. Use the canonical Azure Boards reference when known. For this project, keep `AB#<ID>` until an actual Azure Boards item is assigned. A GitHub PR number is a separate identifier. Record the outcome and run evidence under Results, and the reproducible procedure under How we tested. Label pending runs and simulated integrations explicitly.
 
 ### GitHub contribution labels

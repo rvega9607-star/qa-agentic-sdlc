@@ -34,3 +34,29 @@ test('rejects empty, missing or repeated sections including headings supplied on
   assert.throws(() => renderSummary(body + '\n## Results\nPassed'), /Duplicate/);
   assert.throws(() => renderSummary(body.replace('## What', '```md\n## What\n```')), /What/);
 });
+
+test('accepts a bracketed primary work item and a title with an observable change', () => {
+  const actual = body.replace('`AB#<ID>`', 'AB#12, AB#123');
+  assert.equal(renderSummary(actual, '[AB#12] Preserve draft titles'), renderSummary(actual));
+  assert.equal(renderSummary(body, '[AB#<ID>] Preserve draft titles'), renderSummary(body));
+  assert.throws(() => renderSummary(actual, '[AB#123] Preserve draft titles'), /primary/);
+  assert.throws(() => renderSummary(actual, '[AB#<ID>] Preserve draft titles'), /primary/);
+  assert.throws(() => renderSummary(body, '[AB#12] Preserve draft titles'), /primary/);
+});
+
+test('rejects missing, misplaced or malformed PR title prefixes and an empty description', () => {
+  const actual = body.replace('`AB#<ID>`', 'AB#12');
+  for (const title of [
+    '',
+    'AB#12 Save draft',
+    'Save draft [AB#12]',
+    ' [AB#12] Save draft',
+    '[AB#0] Save draft',
+    '[AB#012] Save draft',
+    '[AB#12]Save draft',
+    '[AB#12]   ',
+    '[AB#12] Save\ndraft',
+  ]) {
+    assert.throws(() => renderSummary(actual, title), /Start the PR title/);
+  }
+});

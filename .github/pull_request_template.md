@@ -1,3 +1,5 @@
+<!-- PR title format: [AB#<ID>] Short description of the change. Use the primary Work item reference below. -->
+
 ## Work item
 
 `AB#<ID>`
