@@ -35,6 +35,7 @@ export interface ManualHandoff {
   steps: ObservedInteraction[];
   dataRecipe: string;
   cleanup: 'verified' | 'failed' | 'not-needed';
+  cleanupEvidence?: { allocations: number; absent: number; proofHash: string };
   privateEvidenceIds: string[];
 }
 export interface FeatureModule {
