@@ -60,6 +60,7 @@ The [manual handoff](examples/manual-handoff.json) shows what the tester passes 
 | [Test quality and release](docs/quality-and-release.md) | POM design, seed cleanup, local/CI parity, Allure and release health |
 | [Reference setup](reference/README.md) | Dependencies and assumptions for the Playwright and GitHub Actions templates |
 | [Pilot milestones](docs/pilot.md) | Small pull requests and observable acceptance criteria |
+| [SDLC control and agent audit](docs/sdlc-control-and-agent-audit.md) | Nine findings, acceptance criteria and a delivery plan for the approval, testing and release workflow |
 | [Primary sources](docs/sources.md) | Vendor documentation behind the design choices |
 
 When proposing a change, identify the role or policy affected, include a reproducible example, and run the core checks. Keep recordings, credentials, real story data and raw reports outside Git. See the [repository ignore rules](.gitignore).
