@@ -29,7 +29,8 @@ function pointerField(name: string) {
   return '/fields/' + name.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 function object(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected an object in the story export');
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Expected an object in the story export');
   return value as Record<string, unknown>;
 }
 function valueText(value: unknown): string {
@@ -38,7 +39,9 @@ function valueText(value: unknown): string {
   return '';
 }
 
-const adoElements = new Set('a b blockquote br code div em h1 h2 h3 h4 h5 h6 i li ol p pre s span strong u ul'.split(' '));
+const adoElements = new Set(
+  'a b blockquote br code div em h1 h2 h3 h4 h5 h6 i li ol p pre s span strong u ul'.split(' '),
+);
 const adoEntities: Record<string, string> = { amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', apos: "'" };
 function decodeAdo(text: string) {
   return text.replace(/&(amp|lt|gt|nbsp|quot|apos);/gi, (_, key: string) => adoEntities[key.toLowerCase()]!);
@@ -46,7 +49,7 @@ function decodeAdo(text: string) {
 
 // Read a small rich-text grammar into plain JSON text. Attribute values are discarded.
 function adoLines(text: string, field: string): SourceLine[] {
-  if (!/<[a-z/!?]/i.test(text)) return lines(decodeAdo(text), i => field + '#L' + (i + 1));
+  if (!/<[a-z/!?]/i.test(text)) return lines(decodeAdo(text), (i) => field + '#L' + (i + 1));
   const result: SourceLine[] = [];
   const chunks: string[] = [];
   const open: string[] = [];
@@ -67,7 +70,10 @@ function adoLines(text: string, field: string): SourceLine[] {
   }
   while (offset < text.length) {
     const start = text.indexOf('<', offset);
-    if (start === -1) { chunks.push(text.slice(offset)); break; }
+    if (start === -1) {
+      chunks.push(text.slice(offset));
+      break;
+    }
     chunks.push(text.slice(offset, start));
     if (!/[a-z/!?]/i.test(text.charAt(start + 1))) {
       chunks.push('<');
@@ -115,7 +121,7 @@ function adoLines(text: string, field: string): SourceLine[] {
 }
 
 function jiraLines(value: unknown, field: string): SourceLine[] {
-  if (typeof value === 'string') return lines(value, i => field + '#L' + (i + 1));
+  if (typeof value === 'string') return lines(value, (i) => field + '#L' + (i + 1));
   if (value == null) return [];
   const result: SourceLine[] = [];
   function inline(node: unknown): string {
@@ -157,7 +163,9 @@ function extract(input: SourceLine[], dedicated: boolean): Pick<Source, 'criteri
     if (!pending) return;
     const match = pending.match(criterionId);
     const statement = (match?.[3] ?? pending).replace(/\s+/g, ' ').trim();
-    const id = match ? match[1]!.toUpperCase() + '-' + match[2]!.replace(/^0+(?=\d)/, '') : 'TEXT-' + digest(statement).slice(0,16);
+    const id = match
+      ? match[1]!.toUpperCase() + '-' + match[2]!.replace(/^0+(?=\d)/, '')
+      : 'TEXT-' + digest(statement).slice(0, 16);
     criteria.push({ id, text: statement, locator });
     pending = '';
     listItem = false;
@@ -167,25 +175,55 @@ function extract(input: SourceLine[], dedicated: boolean): Pick<Source, 'criteri
     if (boundary) flush();
     const raw = line.trim();
     const fenceMatch = raw.match(/^(`{3,}|~{3,})/);
-    if (fenceMatch) { flush(); if (!fence) fence = fenceMatch[1]![0]!; else if (fence === fenceMatch[1]![0]) fence = ''; continue; }
+    if (fenceMatch) {
+      flush();
+      if (!fence) fence = fenceMatch[1]![0]!;
+      else if (fence === fenceMatch[1]![0]) fence = '';
+      continue;
+    }
     if (fence) continue;
-    const clean = raw.replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/(?<![\w_])__([^_\n]+)__(?![\w_])/g, '$1').trim();
+    const clean = raw
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/(?<![\w_])__([^_\n]+)__(?![\w_])/g, '$1')
+      .trim();
     const heading = clean.replace(/^#{1,6}\s+/, '');
-    if (section.test(heading)) { flush(); active = true; continue; }
-    if (/^#{1,6}\s/.test(clean) || /^\*\*[^*]+:\*\*\s*$/.test(raw)) { flush(); active = dedicated; continue; }
-    if (!clean) { if (listItem) afterBlank = true; else flush(); continue; }
+    if (section.test(heading)) {
+      flush();
+      active = true;
+      continue;
+    }
+    if (/^#{1,6}\s/.test(clean) || /^\*\*[^*]+:\*\*\s*$/.test(raw)) {
+      flush();
+      active = dedicated;
+      continue;
+    }
+    if (!clean) {
+      if (listItem) afterBlank = true;
+      else flush();
+      continue;
+    }
     if (afterBlank && !/^\s/.test(line)) flush();
     afterBlank = false;
     const bullet = clean.match(/^(?:[-*+]\s+|\d+[.)]\s+)(.+)$/);
     const content = (bullet?.[1] ?? clean).trim();
-    if (criterionId.test(content) || (active && bullet)) { flush(); pending = content; locator = here; listItem = Boolean(bullet); }
-    else if (pending && (active || /^\s/.test(line))) {
+    if (criterionId.test(content) || (active && bullet)) {
+      flush();
+      pending = content;
+      locator = here;
+      listItem = Boolean(bullet);
+    } else if (pending && (active || /^\s/.test(line))) {
       if (/[.!?]$/.test(pending) && /^\p{Lu}/u.test(content) && !/^\s/.test(line)) {
-        questions.push('Confirm the criterion boundary at ' + here + '. Separate independent criteria into paragraphs or list items.');
+        questions.push(
+          'Confirm the criterion boundary at ' +
+            here +
+            '. Separate independent criteria into paragraphs or list items.',
+        );
       }
       pending += ' ' + content;
-    } else if (active) { pending = content; locator = here; }
+    } else if (active) {
+      pending = content;
+      locator = here;
+    }
   }
   flush();
   return { criteria, questions };
@@ -196,35 +234,58 @@ function parseSource(input: IntakeInput): Source {
   const body = input.body.replace(/^\uFEFF/, '');
   if (input.kind === 'spec') {
     const title = body.match(/^#\s+(.+?)\s*$/m)?.[1]?.trim() || input.name;
-    return { kind: input.kind, key: input.name, title, revision: sha256, sha256, ...extract(lines(body, i => 'L' + (i + 1)), false) };
+    return {
+      kind: input.kind,
+      key: input.name,
+      title,
+      revision: sha256,
+      sha256,
+      ...extract(
+        lines(body, (i) => 'L' + (i + 1)),
+        false,
+      ),
+    };
   }
   let json: Record<string, unknown>;
-  try { json = object(JSON.parse(body)); } catch { throw new Error('Expected one JSON object in ' + input.name); }
+  try {
+    json = object(JSON.parse(body));
+  } catch {
+    throw new Error('Expected one JSON object in ' + input.name);
+  }
   const fields = object(json.fields);
   const ado = input.kind === 'ado';
   const key = valueText(ado ? json.id : json.key);
   const title = valueText(ado ? fields['System.Title'] : fields.summary);
   if (!key || !title) throw new Error(input.name + ' is missing the ticket ID/key or title');
   const name = input.criteriaField ?? (ado ? 'Microsoft.VSTS.Common.AcceptanceCriteria' : undefined);
-  if (input.criteriaField && !Object.hasOwn(fields, input.criteriaField)) throw new Error('Configured criteria field is missing: ' + input.criteriaField);
+  if (input.criteriaField && !Object.hasOwn(fields, input.criteriaField))
+    throw new Error('Configured criteria field is missing: ' + input.criteriaField);
   const field = name ? fields[name] : undefined;
-  const render = (v: unknown, fieldName: string) => ado
-    ? adoLines(typeof v === 'string' ? v : valueText(v), pointerField(fieldName))
-    : jiraLines(v, pointerField(fieldName));
+  const render = (v: unknown, fieldName: string) =>
+    ado
+      ? adoLines(typeof v === 'string' ? v : valueText(v), pointerField(fieldName))
+      : jiraLines(v, pointerField(fieldName));
   const selected = name && field != null ? render(field, name) : [];
-  const dedicated = selected.some(line => line.text.trim());
+  const dedicated = selected.some((line) => line.text.trim());
   const description = ado ? 'System.Description' : 'description';
   const content = dedicated ? selected : render(fields[description], description);
-  return { kind: input.kind, key, title, revision: valueText(ado ? json.rev : fields.updated) || sha256,
-    sha256, ...extract(content, dedicated) };
+  return {
+    kind: input.kind,
+    key,
+    title,
+    revision: valueText(ado ? json.rev : fields.updated) || sha256,
+    sha256,
+    ...extract(content, dedicated),
+  };
 }
 
 export function draftIntake(inputs: IntakeInput[], primary?: SourceKind) {
   if (!inputs.length) throw new Error('Supply an ADO work item, Jira issue or Markdown spec');
   const sources = inputs.map(parseSource);
-  const kinds = new Set(sources.map(s => s.kind));
+  const kinds = new Set(sources.map((s) => s.kind));
   const identity = (s: Source) => s.kind + ':' + s.key;
-  if (new Set(sources.map(identity)).size !== sources.length) throw new Error('Each source needs a distinct kind and key; use unique spec filenames');
+  if (new Set(sources.map(identity)).size !== sources.length)
+    throw new Error('Each source needs a distinct kind and key; use unique spec filenames');
   if (primary && !kinds.has(primary)) throw new Error('The primary source must be among the inputs');
   const ambiguous = kinds.has('ado') && kinds.has('jira') && !primary;
   const chosen = primary ?? (ambiguous ? undefined : kinds.has('ado') ? 'ado' : kinds.has('jira') ? 'jira' : 'spec');
@@ -235,10 +296,14 @@ export function draftIntake(inputs: IntakeInput[], primary?: SourceKind) {
   const groups = new Map<string, Map<string, Location[]>>();
   for (const source of sources) {
     for (const question of source.questions) questions.push(identity(source) + ': ' + question);
-    if (!source.criteria.length) notes.push(identity(source) + ' provided context but no recognized acceptance criteria.');
+    if (!source.criteria.length)
+      notes.push(identity(source) + ' provided context but no recognized acceptance criteria.');
     for (const item of source.criteria) {
       let variants = groups.get(item.id);
-      if (!variants) { variants = new Map(); groups.set(item.id, variants); }
+      if (!variants) {
+        variants = new Map();
+        groups.set(item.id, variants);
+      }
       const refs = variants.get(item.text) ?? [];
       refs.push({ source: identity(source), locator: item.locator });
       variants.set(item.text, refs);
@@ -246,37 +311,74 @@ export function draftIntake(inputs: IntakeInput[], primary?: SourceKind) {
   }
   const criteria = [...groups].map(([id, variants]) => {
     if (variants.size > 1) questions.push('Resolve different statements for ' + id + ' before case design.');
-    return { id, variants: [...variants].map(([text, locations]) => ({ text, sources: [...new Set(locations.map(l => l.source))], locations })) };
+    return {
+      id,
+      variants: [...variants].map(([text, locations]) => ({
+        text,
+        sources: [...new Set(locations.map((l) => l.source))],
+        locations,
+      })),
+    };
   });
   if (!criteria.length) questions.push('Supply at least one observable acceptance criterion.');
-  if (sources.some(s => s.criteria.some(c => /\[NEEDS CLARIFICATION\b|\bTBD\b/i.test(c.text)))) {
+  if (sources.some((s) => s.criteria.some((c) => /\[NEEDS CLARIFICATION\b|\bTBD\b/i.test(c.text)))) {
     questions.push('Resolve requirement placeholders before case design.');
   }
   const sourceRefs = sources.map(({ kind, key, title, revision, sha256 }) => ({ kind, key, title, revision, sha256 }));
-  const draft = { version: 1, status: questions.length ? 'needs-clarification' : 'ready-for-review', primary: chosen ?? null,
-    sources: sourceRefs, criteria, questions, notes };
+  const draft = {
+    version: 1,
+    status: questions.length ? 'needs-clarification' : 'ready-for-review',
+    primary: chosen ?? null,
+    sources: sourceRefs,
+    criteria,
+    questions,
+    notes,
+  };
   return { ...draft, fingerprint: digest(JSON.stringify(draft)) };
 }
 
 // Prepare the artifact for the human intake gate. Only the broker can apply it.
-export function prepareStorySnapshot(draft: ReturnType<typeof draftIntake>, details: {
-  project: string; feature: string; actors: string[];
-  criteria: { id: string; oracle: string; risk: 'low' | 'medium' | 'high' }[];
-}): StorySnapshot {
+export function prepareStorySnapshot(
+  draft: ReturnType<typeof draftIntake>,
+  details: {
+    project: string;
+    feature: string;
+    actors: string[];
+    criteria: { id: string; oracle: string; risk: 'low' | 'medium' | 'high' }[];
+  },
+): StorySnapshot {
   const { fingerprint, ...content } = draft;
-  if (digest(JSON.stringify(content)) !== fingerprint || draft.status !== 'ready-for-review' || draft.questions.length) {
+  if (
+    digest(JSON.stringify(content)) !== fingerprint ||
+    draft.status !== 'ready-for-review' ||
+    draft.questions.length
+  ) {
     throw new Error('A current draft without unresolved questions is required');
   }
-  const primary = draft.sources.find(s => s.kind === draft.primary);
-  if (!primary || !details.project.trim() || !details.feature.trim() || !details.actors.length
-    || details.actors.some(a => !a.trim())) throw new Error('Choose the project, feature and actors');
-  const decisions = new Map(details.criteria.map(c => [c.id, c]));
-  if (decisions.size !== draft.criteria.length || decisions.size !== details.criteria.length) throw new Error('Review every criterion exactly once');
-  const criteria = draft.criteria.map(c => {
+  const primary = draft.sources.find((s) => s.kind === draft.primary);
+  if (
+    !primary ||
+    !details.project.trim() ||
+    !details.feature.trim() ||
+    !details.actors.length ||
+    details.actors.some((a) => !a.trim())
+  )
+    throw new Error('Choose the project, feature and actors');
+  const decisions = new Map(details.criteria.map((c) => [c.id, c]));
+  if (decisions.size !== draft.criteria.length || decisions.size !== details.criteria.length)
+    throw new Error('Review every criterion exactly once');
+  const criteria = draft.criteria.map((c) => {
     const d = decisions.get(c.id);
-    if (!d?.oracle.trim() || !['low','medium','high'].includes(d.risk) || c.variants.length !== 1) throw new Error('Missing decision for ' + c.id);
+    if (!d?.oracle.trim() || !['low', 'medium', 'high'].includes(d.risk) || c.variants.length !== 1)
+      throw new Error('Missing decision for ' + c.id);
     return { id: c.id, behavior: c.variants[0]!.text, oracle: d.oracle, risk: d.risk };
   });
-  return { ref: { provider: primary.kind, project: details.project, key: primary.key, revision: primary.revision },
-    contentHash: fingerprint, feature: details.feature, actors: [...details.actors], criteria, unresolved: [] };
+  return {
+    ref: { provider: primary.kind, project: details.project, key: primary.key, revision: primary.revision },
+    contentHash: fingerprint,
+    feature: details.feature,
+    actors: [...details.actors],
+    criteria,
+    unresolved: [],
+  };
 }

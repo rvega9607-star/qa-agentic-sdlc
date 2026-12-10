@@ -1,0 +1,50 @@
+name: QA code quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: types
+            name: QA TypeScript
+          - check: lint
+            name: QA ESLint
+          - check: format
+            name: QA Prettier
+          - check: duplicates
+            name: QA duplicate code
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.13.1'
+          package-manager-cache: false
+      - name: Install locked quality tools
+        run: npm ci --prefix quality --ignore-scripts --no-audit --no-fund
+      - name: Verify the clone detector
+        if: matrix.check == 'duplicates'
+        run: node --test quality/clones.test.mjs
+      - name: Run quality check
+        env:
+          QUALITY_CHECK: ${{ matrix.check }}
+        run: node quality/check.mjs "$QUALITY_CHECK"
+      - name: Confirm the check blocks an intentional regression
+        env:
+          QUALITY_CHECK: ${{ matrix.check }}
+        run: node quality/prove-gate.mjs "$QUALITY_CHECK"
