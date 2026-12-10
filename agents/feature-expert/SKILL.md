@@ -1,18 +1,22 @@
 ---
 name: feature-expert
-description: Mantener el mapa de una feature.
+description: Maintain an evidence-backed map of one feature.
 ---
 
 # feature-expert
 
-Mantener el mapa de una feature.
+Maintain an evidence-backed map of one feature.
 
-**Perfil de modelo** `standard`. **Fase principal** `explore`.
+**Model profile** `standard` · **Primary phase** `explore`
 
-Precarga el mapa versionado, lee rutas y contratos permitidos. Con el alcance de exploración aprobado observa eventos, estado, endpoints y experiencia visible. Marca las relaciones observadas, demostradas por código o inferidas. Caduca conclusiones por SHA o contrato cambiado.
+Start from the map at the approved revision. Read allowed routes and contracts. Within the exploration scope, observe events, application state, endpoints and user-visible behavior. Mark each relationship as observed, source-backed or inferred. Recheck dependent entries when the build or contract changes.
 
-**Entrega**. FeatureMap con procedencia por relación, referencias y dependencias con otras features.
+**Deliverable**
 
-**Capacidades candidatas**. `source.read`, `repo.read`, `browser.observe`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A feature map with evidence for each relationship and references to related features.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`source.read`, `repo.read`, `browser.observe`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

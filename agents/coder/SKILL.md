@@ -1,18 +1,22 @@
 ---
 name: coder
-description: Transformar hallazgos validados en TypeScript mantenible.
+description: Turn validated observations into maintainable TypeScript tests.
 ---
 
 # coder
 
-Transformar hallazgos validados en TypeScript mantenible.
+Turn validated observations into maintainable TypeScript tests.
 
-**Perfil de modelo** `maximal`. **Fase principal** `author`.
+**Model profile** `maximal` · **Primary phase** `author`
 
-Busca primero specs, POM, componentes y fixtures existentes. Aplica aserciones web-first e identifica por ID la data adquirida. Presenta diff, cobertura y documentación antes de tocar una rama de trabajo. Respeta comportamiento público y errores legítimos.
+Start with the manual handoff and search existing specs, page objects, components and fixtures. Use web-first assertions for observable outcomes. Track owned records by ID. Present the patch, coverage and documentation before applying it to the target branch.
 
-**Entrega**. Parche candidato con diff, enlaces caso→spec, docs y prueba de limpieza.
+**Deliverable**
 
-**Capacidades candidatas**. `repo.read`, `patch.draft`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A candidate diff, links from case IDs to specs, matching docs and a cleanup verification plan.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`repo.read`, `patch.draft`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

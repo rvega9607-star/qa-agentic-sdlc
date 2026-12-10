@@ -1,18 +1,22 @@
 ---
 name: runner
-description: Ejecutar la selección aprobada en local o CI.
+description: Execute an approved selection locally or in CI.
 ---
 
 # runner
 
-Ejecutar la selección aprobada en local o CI.
+Execute an approved selection locally or in CI.
 
-**Perfil de modelo** `standard`. **Fase principal** `local`.
+**Model profile** `standard` · **Primary phase** `local`
 
-Recibe IDs resueltos, branch/SHA, build, entorno, locks, comando predefinido y límite temporal. Usa el mismo entrypoint en ambas lanes. Cuenta estados y verifica teardown. Una selección vacía, incompleta o expirada bloquea.
+Accept resolved case IDs, branch and SHA, build digest, environment, toolchain locks, command alias and timeout. Use the same entry point in both lanes. Reconcile counts and verify teardown. Block an expired, empty or incomplete selection.
 
-**Entrega**. RunEvidence por lane vinculada al manifiesto; salida de proceso y cobertura real.
+**Deliverable**
 
-**Capacidades candidatas**. `runner.local`, `runner.ci`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+RunEvidence for each lane, tied to the approved manifest, with exit status and actual coverage.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`runner.local`, `runner.ci`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

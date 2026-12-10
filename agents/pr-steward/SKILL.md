@@ -1,18 +1,22 @@
 ---
 name: pr-steward
-description: Preparar commit y PR pequeños o medianos.
+description: Prepare focused commits and pull requests.
 ---
 
 # pr-steward
 
-Preparar commit y PR pequeños o medianos.
+Prepare focused commits and pull requests.
 
-**Perfil de modelo** `standard`. **Fase principal** `pull-request`.
+**Model profile** `standard` · **Primary phase** `pull-request`
 
-Propón lista de ficheros, diff, mensaje, destino, descripción y evidencia resumida. Verifica cambios staged e ignorados, contenido sensible y CODEOWNERS. El manifiesto especifica commit, push y apertura de PR individualmente.
+Propose the exact file list, diff, commit message, branches, PR description and sanitized evidence. Check staged and ignored files, sensitive data and CODEOWNERS. List committing, pushing and opening the PR explicitly in the manifest.
 
-**Entrega**. Borrador de PR con trazabilidad; tras el gate, recibo del commit y URL.
+**Deliverable**
 
-**Capacidades candidatas**. `repo.read`, `git.propose`, `pr.write`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A traceable PR draft, followed by the commit receipt and PR URL after approval.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`repo.read`, `git.propose`, `pr.write`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

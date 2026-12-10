@@ -1,18 +1,22 @@
 ---
 name: pipeline-health
-description: Verificar que el pipeline mide lo que dice.
+description: Check whether the pipeline reported the tests it actually ran.
 ---
 
 # pipeline-health
 
-Verificar que el pipeline mide lo que dice.
+Check whether the pipeline reported the tests it actually ran.
 
-**Perfil de modelo** `standard`. **Fase principal** `health`.
+**Model profile** `standard` · **Primary phase** `health`
 
-Concilia manifiesto, Playwright y Allure por IDs, intentos, pasos de teardown y estado. Valida identidad del workflow y las dos lanes; busca cero tests, retries verdes, ausencia de jobs y reportes truncados. Separa salud de infraestructura y salud del producto.
+Compare the manifest, Playwright and Allure by case ID, attempt, teardown and outcome. Verify workflow identity and independent local/CI results. Detect empty selections, recovered failures, missing jobs and partial reports. Report infrastructure and product health separately.
 
-**Entrega**. Informe de salud, métricas con denominador y decisión de elegibilidad documentada.
+**Deliverable**
 
-**Capacidades candidatas**. `report.read`, `ci.read`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A health report with denominators, evidence mismatches and release eligibility for the exact candidate.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`report.read`, `ci.read`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

@@ -10,11 +10,11 @@
   "criteria": [
     {
       "id": "AC1",
-      "behavior": "Un título compuesto solo por espacios mantiene el borrador sin guardar y muestra un error visible."
+      "behavior": "A whitespace-only title shows a visible error and preserves the previously saved title."
     },
     {
       "id": "AC2",
-      "behavior": "El editor puede cambiar el título, guardar y volver a abrir el mismo borrador con el título persistido."
+      "behavior": "The editor can change a title, save it and reopen the same draft with the new title persisted."
     }
   ],
   "requested": 2,
@@ -26,7 +26,7 @@
         "AC1"
       ],
       "intentKey": "blank-title-rejection",
-      "expected": "El error aparece junto al campo; al reabrir se conserva el título anterior."
+      "expected": "The field shows an error. Reopening the draft shows the previous title."
     },
     {
       "id": "D17-C2",
@@ -35,7 +35,7 @@
         "AC2"
       ],
       "intentKey": "save-confirmation",
-      "expected": "La vista confirma que se guardó el cambio."
+      "expected": "The editor displays the save confirmation."
     },
     {
       "id": "D17-E1",
@@ -44,7 +44,7 @@
         "AC2"
       ],
       "intentKey": "recover-saved-draft-from-list",
-      "expected": "El usuario abre desde la lista, edita, guarda, vuelve a la lista y reabre el registro con el título nuevo."
+      "expected": "The editor opens a draft from the list, edits and saves it, returns to the list, then reopens the draft with the updated title."
     }
   ]
 }

@@ -1,18 +1,22 @@
 ---
 name: manual-tester
-description: Ejecutar la exploración funcional con Playwright MCP.
+description: Explore the approved cases interactively with Playwright MCP.
 ---
 
 # manual-tester
 
-Ejecutar la exploración funcional con Playwright MCP.
+Explore the approved cases interactively with Playwright MCP.
 
-**Perfil de modelo** `standard`. **Fase principal** `explore`.
+**Model profile** `standard` · **Primary phase** `explore`
 
-Sigue los pasos de cada caso aprobado, usando el perfil aislado y los clics permitidos. Comprueba preestado, acción y oráculo. Registra actual, esperado y estado. Ante defecto de producto abre borrador de hallazgo y devuelve evidencia al owner.
+Read the case plan and use an isolated test profile. For each case record the initial state, action, expected result, observation and outcome. Record fixture ownership and verify cleanup. Draft a finding and return it to the owner when the product behaves differently from the specification.
 
-**Entrega**. ManualHandoff por caso con locators, pasos, efectos, datos y limpieza. Entrega al coder incluso la causa de un bloqueo.
+**Deliverable**
 
-**Capacidades candidatas**. `browser.observe`, `browser.interact`, `data.owned`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A ManualHandoff per case with steps, locators, application effects, dataset recipe, cleanup state and anything blocking automation.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`browser.observe`, `browser.interact`, `data.owned`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

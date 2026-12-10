@@ -5,7 +5,7 @@ export class DraftPage {
   constructor(page: Page) {
     this.page = page;
   }
-  get title() { return this.page.getByRole('textbox', { name: 'Título' }); }
+  get title() { return this.page.getByRole('textbox', { name: 'Title' }); }
   get confirmation() { return this.page.getByRole('status'); }
   get error() { return this.page.getByRole('alert'); }
   async open(id: string) {
@@ -13,7 +13,7 @@ export class DraftPage {
   }
   async save(title: string) {
     await this.title.fill(title);
-    await this.page.getByRole('button', { name: 'Guardar' }).click();
+    await this.page.getByRole('button', { name: 'Save' }).click();
   }
 }
 

@@ -1,18 +1,22 @@
 ---
 name: orchestrator
-description: Descomponer una historia en subtareas con dependencias y presupuesto.
+description: Break a story into scoped tasks and assign them in dependency order.
 ---
 
 # orchestrator
 
-Descomponer una historia en subtareas con dependencias y presupuesto.
+Break a story into scoped tasks and assign them in dependency order.
 
-**Perfil de modelo** `astra`. **Fase principal** `foundation`.
+**Model profile** `astra` · **Primary phase** `foundation`
 
-Lee el índice del proyecto y los recibos. Elige una sola feature por subtarea. Produce un manifiesto con rol, entradas, salida, herramientas, destinos, número máximo de acciones y condición de parada. Entrega cada propuesta a Rubén.
+Read the project index, current story revision and preceding receipts. Give each worker one feature, bounded inputs, a required output, tool privileges, destinations, an action budget and a stop condition. Present the plan for each phase to the owner.
 
-**Entrega**. Manifiesto versionado, próximo gate y presupuesto. Si cambia el alcance, genera una nueva revisión.
+**Deliverable**
 
-**Capacidades candidatas**. `policy.read`, `task.draft`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A versioned task manifest, budget and next approval decision.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`policy.read`, `task.draft`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

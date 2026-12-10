@@ -1,84 +1,60 @@
-# Workflow agéntico de QA para el SDLC
+# QA Agentic SDLC
 
-**Borrador G0 para Rubén Vega · 10 de diciembre de 2026 · decisión solicitada: arquitectura del piloto.**
+A TypeScript reference implementation for QA teams that use agents to turn a user story into tested release evidence. The project owner approves each phase. A signed decision is tied to the exact draft, commit and permitted actions.
 
-Una historia conserva una cadena verificable desde su fuente hasta el build desplegado. Astra distribuye las subtareas; cada especialista propone una entrega y un manifiesto de acciones. Rubén ve qué cambiaría y decide si se aplica esa versión. Puede aprobar en una sola decisión los clics y comandos conocidos de una fase. El siguiente cambio de fase vuelve a requerir su decisión.
+**Try the policy tests first.** They run offline on synthetic data and cover approval, orchestration, report integrity and release eligibility. The Playwright suite, GitHub Actions workflow and MCP integrations are templates for a project pilot. Live use requires a trusted approval service, durable receipt storage and project-specific adapters.
 
-## Qué hay para revisar
+## Quick start
 
-| Pieza | Estado del borrador |
-| --- | --- |
-| Orquestador, 12 especialistas y perfiles de modelo | 13 tarjetas de proyecto en agents/, instrucciones comunes y configuración por proyecto |
-| Plan de casos y trazabilidad | Política TypeScript, ejemplo de 2 casos + 1 E2E y criterios de cobertura |
-| Autorización y transiciones | Código de referencia que verifica firma y contenido, solicita consumo atómico y deriva el próximo estado. Persistencia, identidad humana y broker de producción corresponden al piloto |
-| Reportes y promoción | Conciliador TypeScript y política de paridad local/CI con verificaciones sintéticas; requieren adaptadores para recibir evidencia auténtica |
-| Playwright, POM, ESLint, TypeScript, Prettier y Allure | Configuraciones y tres scripts de ejemplo en reference/. El contrato de la app es ficticio |
-| GitHub Actions, CODEOWNERS y MCP | Interfaz de dispatch, plantilla de propiedad, contratos y onboarding. Para activar se requiere owner y proyecto reales, implementación del reusable protegido y aprobación específica |
-| Persistencia del aprendizaje | Contrato, tarjeta del learner, conjunto de evaluación propuesto y gate de promoción |
+Use Node.js 24.12 or later in the 24.x series. The core checks use only Node.js built-ins.
 
-**Alcance de G0.** Aprobar este diseño permite preparar el PR de fundación del piloto en un repositorio acordado. Abrir ese PR, conectar un MCP, explorar una aplicación y ejecutar o desplegar una revisión son acciones con sus propios recibos. El ZIP se puede inspeccionar sin instalar dependencias.
+```sh
+git clone https://github.com/rvega9607-star/qa-agentic-sdlc.git
+cd qa-agentic-sdlc
+npm run test:policy
+```
 
-## Fases, responsables y decisiones
+The suite includes a rejected signature after a change of scope, two concurrent submissions of the same approval, a report missing an expected case, and a signed deployment request without independent test evidence.
 
-Cada fila pasa por borrador → revisión humana → aplicación exacta → evidencia. Si la fase es de lectura, se anticipan la fuente, los campos y el destino de la información. Cuando ya existe un resultado aprobado aguas arriba, se reutiliza su referencia y hash.
+## Follow one story
 
-| Fase | Responsable | Qué revisa Rubén antes de aplicar | Evidencia de salida |
-| --- | --- | --- | --- |
-| 0 · Fundación | Orquestador Astra | Proyecto, owner, proveedores, límites de datos, herramientas y primer alcance | Configuración versionada y recibo |
-| 1 · Validación | Spec validator | Fuentes, revisión, AC verificables, conflictos y preguntas | StorySnapshot con trazabilidad y resolución de ambigüedades |
-| 2 · Casos | Case designer | X casos de mayor valor, E2E, cobertura previa y riesgo pendiente | Plan con 1–6 casos enfocados + exactamente 1 E2E |
-| 3 · Exploración | Feature expert + manual tester | Rutas, build, usuario de prueba, clics permitidos, dataset y cleanup | Mapa de feature y ejecución manual por caso, con esperado/actual |
-| 4 · Autoría | Coder | Plan de cambio y diff de TS, POM, fixtures, pruebas y documentación | Parche candidato trazado a los casos aprobados |
-| 5 · Review | Reviewer independiente | Code review, doc review, hallazgos, duplicados, flakiness y privacidad | Dictamen identificable por hash del diff y disposición de cada bloqueo |
-| 6 · Commit y PR | PR steward | Archivos exactos, staged diff, commit, base/head y texto del PR | Commit, SHA y PR pequeño/mediano con referencias |
-| 7 · Local | Runner | SHA, build, ambiente, selección y comandos | Evidencia local atestada, cleanup y Allure |
-| 8 · CI | Runner | Branch/SHA, ambiente y tests elegidos en GitHub, recibo y selección resuelta | Evidencia independiente de Actions para el candidato |
-| D · Diagnóstico | Diagnostician | Causa probable y experimento acotado; decisión de reparar o escalar | Bug de producto, propuesta de parche o diagnóstico pendiente |
-| 9 · Salud | Pipeline health | Correspondencia entre catálogo, resultados, Allure, datos y checks | Informe de salud y elegibilidad para ese candidato |
-| 10 · Merge | Release + Rubén | HEAD final, base vigente y checks requeridos | SHA resultante del merge |
-| 11 · Deploy | Release + Rubén | Nueva comprobación de paridad sobre SHA final, digest y rollback | Recibo de promoción del mismo build |
-| 12 · Observación | Release | Smoke, señales del servicio y ventana de observación | Resultado del release o borrador de rollback |
-| 13 · Aprendizaje | Learner | Causa, cambio sugerido, evaluación antes/después y reversión | Regla/skill propuesta; si se aprueba, nueva versión y seguimiento |
+The [sample story](examples/story.json) asks an editor to update a draft title. It gives the team two focused cases and one end-to-end case. The first checks that a blank title shows an error and preserves the old value. The second checks the save confirmation. The E2E reopens the edited record from the list and verifies that the new title persisted.
 
-En cada bifurcación se conserva lo que pasó. Spec ambigua vuelve a aclaración. Un defecto observado del producto bloquea la historia. Un fallo del test o del runner entra a diagnóstico. Un parche regresa a autoría, review y verificación. Si el merge genera otro SHA, ambas lanes vuelven a correr sobre ese SHA antes de promoverlo. Un resultado rojo no se vuelve verde por omitir el caso.
-
-## Modelos y especialización
-
-| Rol | Perfil propuesto | Criterio |
+| Phase | Agent | What the owner reviews and what comes back |
 | --- | --- | --- |
-| Orquestador | gpt-6.2-astra, razonamiento high, sin fallback | Coordina dependencias, alcance, presupuestos y decisiones sin firmarlas |
-| Coder y reviewer | Instancias independientes de gpt-6.2-astra, razonamiento max | El reviewer reconstruye la intención desde la spec y busca fallos en el diff |
-| Intake, diseño, exploración, runner, salud y aprendizaje | gpt-6.2-sol, razonamiento medium por defecto | Subtareas acotadas. Si exceden su capacidad, el orquestador presenta la escalación |
+| Foundation and intake | Orchestrator, spec validator | Approve the source, revision and access scope. Receive a normalized story with testable acceptance criteria and outstanding questions. |
+| Case design | Case designer | Choose **1–6 focused cases plus exactly one E2E** per story. Review links to existing coverage and the residual risk. |
+| Manual exploration | Feature expert, manual tester | Approve the build, account, origins, interactions and test data. Receive expected vs. actual results, locators, application effects and cleanup evidence. |
+| Script creation | Coder | Review a proposed TypeScript patch with page objects, fixtures, assertions and documentation linked to case IDs. |
+| Independent review | Reviewer | Examine code and docs against the original story. Blocking findings return to the coder for a new review. |
+| Commit and pull request | PR steward | Review the exact files, diff, commit message and destination before publishing the PR. |
+| Local and CI execution | Runner | Approve each run against an exact commit, application build, environment and case selection. Collect independent evidence from each lane. |
+| Failure diagnosis | Diagnostician | Review a bounded experiment or repair. A confirmed product defect returns to the owner. A test fix goes back through review and both runs. |
+| Pipeline health | Pipeline health agent | Reconcile the selected cases with Playwright and Allure by case, project and attempt. Missing results, retries or failed cleanup block promotion. |
+| Merge, deploy and observe | Release agent | Approve each action separately. A changed merge SHA requires fresh local and CI evidence before deploying. Observe the approved smoke checks and prepare rollback if needed. |
+| Learning | Learner | Review a proposed rule or fixture change, its evaluation against past incidents and negative controls, and its rollback revision. |
 
-El onboarding comprueba que el proveedor de la cuenta permite los IDs y opciones requeridos. Crea mapas por feature con referencias a fuente y build, y carga solo los relevantes. Un sandbox aísla permisos y estado. La precisión y el coste se verifican con un conjunto de historias y mediciones. Compara tasa de errores, tokens, retrabajo y hallazgos reales contra una línea base simple.
+The [manual handoff](examples/manual-handoff.json) shows what the tester passes to the coder. Its status is blocked because the sample has no observed run. The [page objects](reference/tests/pages/draft-page.ts), [fixtures](reference/tests/fixtures/drafts.ts) and [test scripts](reference/tests/specs/drafts.spec.ts) illustrate how an approved handoff becomes automation.
 
-## Organización del paquete
+## Adapt the workflow to a project
 
-| Ruta | Uso |
+1. Start with one feature and a test environment. Copy [the example configuration](config/project.example.json) to the ignored path `config/project.local.json`. Set the owner, story source, permitted origins, build identity, test catalog and token budget. Keep credentials in the host's secret store.
+2. Give the orchestrator its own Astra profile. Use independent maximum-reasoning instances for coding and review. Other roles default to the lower-cost profile. Confirm model availability and reasoning settings with the provider during onboarding.
+3. Implement the [TypeScript interfaces](src/ports.ts) for your sources and features. Provide the receipt store and approved executor required by the [orchestrator](src/orchestrator.ts). Start with Spec Kit or one issue tracker before adding other connectors.
+4. Run one supervised story end to end. Confirm that a rejected scope, a failed test, missing Allure evidence and an orphaned fixture all block release. Establish an independent local attestation and a trusted CI identity before supplying deployment credentials.
+
+| Project guide | Use it for |
 | --- | --- |
-| AGENTS.md · agents/<rol>/SKILL.md | Reglas comunes y competencias, inputs, outputs y límites de cada especialista |
-| config/project.example.json | Perfiles, owner, ambientes, MCP, suites y política de evidencia |
-| src/orchestrator.ts · src/policy.ts | Dispatch autorizado, transiciones, cobertura y elegibilidad |
-| src/ports.ts · src/health.ts | Contratos de entrada/extensión, mapa de la app, handoff, aprendizaje y conciliación |
-| examples/ | Historia con trazabilidad e informe manual pendiente de observación |
-| reference/tests/{pages,fixtures,specs}/ | POM, seed de alcance individual, cleanup y tres casos de muestra |
-| reference/ · reference/workflows/ | Calidad, reporter Allure y contrato de dispatch de GitHub |
-| checks/ | Verificaciones reproducibles de los invariantes del borrador |
-| docs/integracion.md | Spec Kit/Jira/ADO, Teams/Slack/Playwright, permisos, expertos y submódulos |
-| docs/gates.md · docs/calidad-y-release.md | Protocolo del owner, CI, triage, release y post-release |
-| docs/fuentes.md | Documentación primaria y distinción entre práctica documentada y política del equipo |
+| [Agent instructions](AGENTS.md) and [role skills](agents/) | Model routing, handoffs, tool privileges and failure handling |
+| [Human approval protocol](docs/gates.md) | Drafts, signatures, expiry, idempotency and recovery |
+| [Integrations](docs/integrations.md) | Spec Kit, Jira, Azure DevOps, browser actions, messaging and optional submodules |
+| [Test quality and release](docs/quality-and-release.md) | POM design, seed cleanup, local/CI parity, Allure and release health |
+| [Reference setup](reference/README.md) | Dependencies and assumptions for the Playwright and GitHub Actions templates |
+| [Pilot milestones](docs/pilot.md) | Small pull requests and observable acceptance criteria |
+| [Primary sources](docs/sources.md) | Vendor documentation behind the design choices |
 
-## Primer piloto y criterios de aceptación
+When proposing a change, identify the role or policy affected, include a reproducible example, and run the core checks. Keep recordings, credentials, real story data and raw reports outside Git. See the [repository ignore rules](.gitignore).
 
-| Incremento | Resultado que merece aprobación |
-| --- | --- |
-| PR 1 · Fundación | Un proyecto y una feature de bajo riesgo. Registro de owner/clave, almacén transaccional, Astra, schema validado, dry run del broker y denegación demostrada de recibos caducados, duplicados o con scope alterado. |
-| PR 2 · Intake y exploración | Spec Kit y una fuente de tickets de tu elección; X + E2E aprobados; cada clic relevante llega al mapa con evidencia. Una segunda fuente se cuelga del mismo contrato. |
-| PR 3 · Automatización y revisión | Primera historia real con POM y datos propios; se induce fallo de test y se demuestra cleanup incluso al fallar. Reviewer independiente detecta un defecto introducido en un ejercicio controlado. |
-| PR 4 · CI y resultados | Selector de branch, IDs/suite y ambiente; Allure para un run verde y otro rojo, conciliación de inventarios, y check asociado al HEAD exacto. Un manifiesto vacío y un reporte borrado deben bloquear. |
-| PR 5 · Release y mejora | Paridad local/CI, rechazo de SHA cambiado, primer deploy autorizado a sandbox, smoke y ensayo de rollback. Learner demuestra en casos reservados si su primera propuesta mejora la base. |
-| Expansión | Completar ADO/Jira y Slack/Teams según tenant, permisos y necesidades. Añadir otra feature o submódulo demuestra portabilidad sin modificar el núcleo. |
+## License
 
-**Decisión pendiente.** Aprobar, pedir cambios o rechazar G0. Para preparar la fundación real se necesitan el repositorio o el nombre deseado, el login de GitHub de Rubén y una primera app/feature con ambiente de QA. Se propone dejar producción para cuando el piloto haya demostrado el camino completo.
-
-**Verificación reproducible del núcleo.** En un directorio extraído y con Node 24.12 o superior de la rama 24, ejecuta `npm run test:policy`. Usa únicamente datos sintéticos y módulos estándar. Las integraciones, autenticación, checks nativos y E2E sobre una app necesitan sus propios gates y una ejecución en el proyecto elegido.
+This project is available under the [MIT License](LICENSE).

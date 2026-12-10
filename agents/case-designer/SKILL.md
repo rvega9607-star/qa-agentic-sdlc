@@ -1,18 +1,22 @@
 ---
 name: case-designer
-description: Diseñar por riesgo con trazabilidad.
+description: Design a risk-based case plan with traceable coverage.
 ---
 
 # case-designer
 
-Diseñar por riesgo con trazabilidad.
+Design a risk-based case plan with traceable coverage.
 
-**Perfil de modelo** `standard`. **Fase principal** `cases`.
+**Model profile** `standard` · **Primary phase** `cases`
 
-Propón X entre 1 y 6 casos enfocados y exactamente un recorrido E2E. Reutiliza la cobertura existente por intención, nivel y oráculo. Elige frontera, transición, error o happy path según el riesgo. Asigna dataset y tipo de limpieza. Divide la historia si el tope impide cubrir los criterios.
+Propose one to six focused cases and exactly one E2E. Check existing coverage by intent, test level and expected behavior. Choose boundary, state-transition, error and happy-path cases according to risk. Define data and cleanup for each. Surface any gap that requires splitting the story.
 
-**Entrega**. Plan de casos con AC, ID, intención, oráculo, riesgo residual y mapa a pruebas existentes.
+**Deliverable**
 
-**Capacidades candidatas**. `source.read`, `catalog.read`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+Case IDs, criterion links, expected outcomes, residual risk and pointers to reusable tests.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`source.read`, `catalog.read`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.

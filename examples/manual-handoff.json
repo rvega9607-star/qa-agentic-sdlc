@@ -9,17 +9,17 @@
   "appBuild": "synthetic-contract-v1",
   "caseId": "D17-C2",
   "outcome": "blocked",
-  "expected": "La vista confirma que el título se guardó",
-  "actual": "Pendiente de exploración aprobada",
+  "expected": "The editor displays the save confirmation.",
+  "actual": "Awaiting an approved exploration run.",
   "steps": [],
   "candidateInteraction": {
     "routeTemplate": "/drafts/:id",
     "action": "click",
-    "locator": "getByRole('button', {name: 'Guardar'})",
+    "locator": "getByRole('button', { name: 'Save' })",
     "candidateEndpoint": "PATCH /api/drafts/:id",
-    "stateField": "desconocido hasta observar código o instrumentación aprobada"
+    "stateField": "Unknown until confirmed by source code or approved instrumentation."
   },
-  "dataRecipe": "Un borrador por caso, creado por ID propio. Borrar y verificar ausencia al terminar.",
+  "dataRecipe": "Create one draft per case with an owned ID. Delete it and verify absence during teardown.",
   "cleanup": "not-needed",
   "privateEvidenceIds": []
 }

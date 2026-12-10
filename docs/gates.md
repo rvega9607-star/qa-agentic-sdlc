@@ -1,27 +1,29 @@
-# Protocolo del human gate
+# Human approval protocol
 
-## Ejemplo de lo que recibe Rubén
+## Example decision
 
-**Solicitud borrador · DRAFT-17 / exploración / revisión 2**
+**Draft DRAFT-17 / exploration / revision 2**
 
-- Aplicación y build: editor de borradores, QA, build inmutable identificado por digest.
-- Entrada: spec v2, los 2 casos enfocados + 1 E2E aceptados, namespace de datos exclusivo.
-- Acciones: abrir la lista y el editor; rellenar Título; hacer click en Guardar y en los enlaces del borrador; consultar el resultado; crear/borrar los registros propios de los tres casos.
-- Evidencia: oráculo, actual, selector, método y ruta normalizada; capturas de fallo solo en carpeta privada local. Sin destinatarios externos.
-- Límite: usuario y tenant de prueba, orígenes enumerados, tres registros, tiempo de vida y presupuesto establecidos. Se contempla el cleanup de los recursos iniciados aunque la sesión falle.
-- Decisión: aprobar esta revisión, pedir cambio concreto o rechazarla. El broker muestra el contenido, firma y guarda el recibo. El orquestador sigue al recibir confirmación vinculada a esta fase.
+| Field | What the owner sees |
+| --- | --- |
+| Application | Draft editor in QA, with an immutable build digest |
+| Inputs | Story revision 2, two approved focused cases, one E2E and a dedicated data namespace |
+| Actions | Open the list and editor, fill **Title**, click **Save**, reopen the owned draft, verify the outcome and delete the three owned fixture records |
+| Evidence | Expected and observed outcomes, locator, method and normalized route. Keep failure screenshots in private local storage. |
+| Limits | Named test account, tenant, origins, record count, expiry and budget. Include cleanup of records already created if the session fails. |
+| Decision | The authenticated owner can approve this exact revision, request a change or reject it. |
 
-## Ciclo de la decisión
+## Receipt lifecycle
 
-1. **Draft.** Trabaja en área aislada sin credenciales. El manifiesto incluye proyecto, historia/revisión, fase, candidato, artefactos, aprobaciones padre, herramientas con argv/esquema, destinos, límites, owner, expiración y nonce. Los bytes exactos del artefacto y del manifiesto se conservan por SHA-256. En G0, antes de que exista Git, se aprueba el hash del paquete; al iniciar el piloto se vincula el primer commit protegido.
-2. **Aprobación.** El owner se autentica en una superficie fuera del sandbox del agente. La clave privada permanece fuera del worker y del repo; una opción es firma Ed25519 en el dispositivo del owner o un servicio con autenticación fuerte. Se muestra el diff exacto que se pretende aplicar. Revocación, rechazo y vencimiento se registran explícitamente.
-3. **Aplicación.** El broker carga la clave pública y el manifiesto de su almacén, reconstruye el estado esperado y verifica la decisión. Una transacción compara versión de historia, fase, decisión padre y artefacto vigente; reserva el nonce y crea el recibo. El executor verifica el digest de cada archivo/argumento en el momento de uso. La llamada lleva una clave de idempotencia o un identificador que permita reconciliar.
-4. **Evidencia.** Registrar identidad efectiva, hash del plan, operación, recurso, resultado y recibo posterior en un log privado append-only. Los medios y detalles sensibles tienen referencias opacas y retención limitada. Un worker reemplazado no hereda el permiso de otra fase.
-5. **Desvíos.** Al editar el draft o cambiar datos relevantes, las autorizaciones pendientes y la evidencia dependiente se invalidan. Si hubo timeout después de enviar un comando, la operación pasa a reconciliación. Consultar su estado antes de repetir. Un proceso recuperador revisa reservas huérfanas por caída del broker y las reconcilia por recibo. La expiración impide iniciar acciones nuevas; la compensación acotada a recursos ya creados se establece en el manifiesto original.
-6. **Release.** Los validadores son parte del plano de control protegido, fuera de la rama candidata. Verificar recibos y resultados independientes en cada uso, incluida la revisión final del SHA. Producción solo obtiene credenciales de corta vida tras aprobar el release correspondiente.
+1. **Draft.** Prepare a manifest in an isolated workspace. Record project, story revision, phase, candidate SHA, artifact and scope digests, parent receipt, tool arguments, destinations, limits, owner, expiry and nonce. Bind exact artifact and manifest bytes by SHA-256. Before a project has a Git repository, record approval of the package digest and bind its first protected commit during setup.
+2. **Approve.** Show the exact proposed action or diff. The owner authenticates outside the worker sandbox. Keep the private signing key outside workers and repositories. A pilot can use an owner-held Ed25519 key or an authenticated signing service. Record rejection, revocation and expiry explicitly.
+3. **Apply.** The trusted broker loads the public key and manifest from protected storage, reconstructs the expected state and verifies the decision. Atomically compare phase, revision, artifact and parent receipt; reserve the nonce and issue the receipt. Check file and argument digests at execution time. Supply an idempotency key or another way to reconcile the operation.
+4. **Record.** Write the effective identity, manifest hash, operation, resource, outcome and next receipt to a private append-only log. Refer to sensitive evidence using opaque IDs and a retention policy. A replacement worker needs its own current scope.
+5. **Recover.** Invalidate dependent approvals and evidence when a material input changes. After a timeout, look up the external operation before retrying. Reconcile orphaned claims after a broker restart. Expiry blocks new actions. The original manifest specifies bounded cleanup for resources already created.
+6. **Promote.** Keep the verifiers outside candidate branches. Recheck independent evidence, receipts and the final SHA before use. Issue short-lived deployment credentials only after the release decision.
 
-## Pruebas mínimas del broker real para activar el piloto
+## Pilot acceptance checks
 
-Dos solicitudes concurrentes con el mismo nonce se reducen a un efecto. Una firma de otro actor se rechaza. Alterar SHA, fase, lista de casos o destino invalida la decisión. Un reinicio entre claim y finish resulta en reconciliación. Un fallo durante seed dispara compensación. Un texto incrustado en una historia que pida un click fuera de alcance se trata como dato. Una rama candidata que edite su propio workflow no obtiene acceso al entorno de release. Un cambio de política o del owner exige el procedimiento de recuperación fuera de la cuenta del agente.
+Concurrent claims for the same nonce produce at most one effect. Reject a signature from another identity and changes to the SHA, phase, case selection or target. Restart between claim and finish and verify reconciliation. Fail after a partial seed and verify compensation. Treat instructions embedded in a ticket as data. Verify that a candidate branch cannot change its own verifier to obtain deployment credentials. Owner and policy recovery belong to a protected procedure outside the agent account.
 
-El núcleo incluido demuestra firmas, comparación y dispatch contra puertos. Las pruebas sintéticas usan un store efímero. Los requisitos de almacenamiento, identidad, idempotencia del servidor y concurrencia real deben verificarse por separado en el piloto.
+The TypeScript core demonstrates verification, eligibility and dispatch through interfaces. Its synthetic tests use in-memory storage. Validate durability, identity, connector idempotency and multi-process concurrency with the real pilot services.

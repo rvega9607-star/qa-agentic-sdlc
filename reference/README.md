@@ -1,9 +1,19 @@
-# Material para revisar antes de instalar
+# Playwright and CI reference setup
 
-Las clases de páginas, la fixture y los tres tests describen el contrato sintético DRAFT-17. Los nombres de accesibilidad y endpoints son ilustrativos. El run manual real entregará los valores del proyecto. La fixture supone IDs de cliente y un API que respeta la propiedad del recurso. Si la aplicación asigna IDs, usa idempotency key con consulta por clave, registro de propiedad y reconciliación por TTL.
+The pages, fixture and three sample specs describe the [synthetic DRAFT-17 story](../examples/story.json). UI labels and endpoints are illustrative. Replace them with observations from an approved manual run against your test environment.
 
-El host de control resolverá estas dependencias y sus versiones exactas en el PR de fundación: Node 24, TypeScript, @types/node, @playwright/test, allure-playwright, CLI Allure 3 (paquete allure), eslint, typescript-eslint, eslint-plugin-playwright, prettier, detector de clones y el cargador requerido por ESLint para configs TypeScript (p. ej. jiti). Revisa la compatibilidad y licencias, genera package-lock.json, registra digest de imagen, navegador y binarios. Usa npm ci y ejecutables del lock en local y CI. El paquete principal únicamente necesita Node para sus verificaciones internas.
+## Fixture contract
 
-La propuesta de workflow vive fuera de .github/workflows. La implementación del reusable protegido, emisor/verificador de recibos con almacenamiento transaccional, sandbox, reglas de red, permisos y comando de despliegue corresponden al piloto. Copiar solo el YAML no habilita una integración. El checkout que ejecuta código candidato no debe recibir token OIDC ni token de escritura. La identidad para el check y el broker pertenece a un job/control separado.
+The sample creates a draft with a client-selected ID. The fixture API must enforce resource ownership on every request. When the application allocates its own IDs, use an idempotency key, a way to recover the ID and an ownership journal. Add scoped TTL reconciliation for interrupted runs. Verify both deletion and absence.
 
-Al activar el reporter, crea un directorio nuevo por run, construye Allure con el CLI fijado sobre esa única carpeta y exige reporte legible aunque fallen las pruebas. Playwright JSON y Allure crudos pueden incorporar valores, títulos, parámetros, stacks y rutas. El job publica únicamente un informe regenerado desde campos aprobados (IDs internos, conteos, duraciones y categorías). Las capturas, videos, trazas y reportes crudos permanecen en el ámbito privado según el manifiesto.
+## Toolchain for a pilot
+
+Pin Node 24, TypeScript, @types/node, @playwright/test, allure-playwright, the Allure 3 CLI, ESLint, typescript-eslint, eslint-plugin-playwright, Prettier and the team's clone detector. Include a compatible TypeScript config loader for ESLint when required, such as jiti. Review compatibility and licenses. Commit the lockfile and record the runner image, browser and binary versions. Use `npm ci` and the same project-local executables in local and CI lanes. The core policy checks in the repository root use Node built-ins.
+
+## Protected dispatcher
+
+The [proposed dispatch interface](workflows/qa.yml.proposed) is outside the active workflows directory. Before enabling it, implement the protected reusable workflow, receipt issuer and verifier, transactional storage, sandbox, egress policies, privileges and project-specific deployment command. Run candidate code in a job without write or OIDC credentials. The broker and check publisher use a separate trusted identity.
+
+## Allure evidence
+
+Create a fresh directory per run and generate the report from that directory with the pinned CLI. Generate a readable report for failed tests as well. Raw Playwright JSON and Allure data may contain parameter values, titles, stacks and paths. Publish a regenerated report that includes only approved case IDs, counts, durations and categories. Keep screenshots, videos, traces and raw reports private according to the manifest.

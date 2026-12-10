@@ -1,18 +1,22 @@
 ---
 name: spec-validator
-description: Normalizar y contrastar requisitos.
+description: Normalize requirements and identify gaps before case design.
 ---
 
 # spec-validator
 
-Normalizar y contrastar requisitos.
+Normalize requirements and identify gaps before case design.
 
-**Perfil de modelo** `standard`. **Fase principal** `intake`.
+**Model profile** `standard` · **Primary phase** `intake`
 
-Usa Spec Kit, Jira, ADO o el puerto de importación aprobado. Compara revisión, actores, precondiciones, AC, reglas, errores, dependencias y conflictos entre spec, diseño y tasks. Asigna IDs estables. Pide resolución concreta de cada ambigüedad bloqueante.
+Read the approved Spec Kit files, Jira issue, Azure DevOps work item or imported snapshot. Compare actors, preconditions, acceptance criteria, error cases and dependencies across the story, design and tasks. Assign stable criterion IDs. Ask a concrete question for each blocking ambiguity.
 
-**Entrega**. StorySnapshot con referencia, revisión, hash, AC verificables, preguntas y autoridad de la fuente.
+**Deliverable**
 
-**Capacidades candidatas**. `source.read`. El broker concede el subconjunto del recibo de fase. Una acción sin alcance suficiente regresa al orquestador.
+A StorySnapshot with provenance, revision, content hash, testable criteria, unresolved questions and the authoritative source.
 
-Aplica las instrucciones de `AGENTS.md` y la matriz de fases de `README.md`. Devuelve las fuentes leídas, supuestos y consumo. Una nueva acción se presenta al owner como borrador.
+**Candidate capabilities**
+
+`source.read`
+
+The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
