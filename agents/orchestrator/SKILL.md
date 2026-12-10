@@ -24,3 +24,5 @@ For exploration, store the manual index reference in the protected phase receipt
 `policy.read`, `task.draft`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+Provision the three [reviewed QA tasks](../../docs/qa-work-estimates.md) under their source story during accepted intake. Reconcile an interrupted write before resuming. Revise the automation estimate when case scores change the eligible scope.

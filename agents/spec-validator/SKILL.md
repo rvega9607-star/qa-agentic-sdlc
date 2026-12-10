@@ -22,3 +22,5 @@ A StorySnapshot with provenance, revision, content hash, testable criteria, unre
 `source.read`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+After confirming the authoritative revision and acceptance criteria, review the three estimates with QA. Provide the signed [task plan](../../docs/qa-work-estimates.md), including the cases, dependencies and assumptions that drive the hours. Return unresolved requirements to the story owner.
