@@ -11,6 +11,8 @@ Prepare focused commits and pull requests.
 
 Propose the exact file list, diff, commit message, branches, PR description and sanitized evidence. Check staged and ignored files, sensitive data and CODEOWNERS. List committing, pushing and opening the PR explicitly in the manifest.
 
+Apply the [commit and PR rule](../../AGENTS.md#commits-and-pull-requests) before staging. Name the single outcome and its verification. Split independently reviewable changes into their own branches and PRs.
+
 **Deliverable**
 
 A traceable PR draft, followed by the commit receipt and PR URL after approval.

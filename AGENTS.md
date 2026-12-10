@@ -12,4 +12,8 @@ Obtain human approval for each phase. The default profile uses the project owner
 8. The learner proposes rule changes with evidence, regression cases, cost impact, a version and rollback. Approval, privacy and role separation belong to the protected control plane.
 9. Persist manual observations per case in the [private handoff store](docs/manual-handoffs.md). The coder reads the verified case reference before doing additional analysis. Raw evidence stays outside Git.
 
+## Commits and pull requests
+
+Use one commit and one pull request per logical change. Keep its implementation, regression tests and directly related documentation together so reviewers can verify and revert it as a unit. Put independent fixes, refactors, formatting and policy changes in separate PRs. If changes depend on one another, link the prerequisite PR and state the review and merge order.
+
 See the [approval protocol](docs/gates.md) and the [phase table](README.md#follow-one-story).
