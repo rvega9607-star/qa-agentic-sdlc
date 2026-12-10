@@ -22,3 +22,7 @@ Findings with severity, file and line, criterion, consequence and remedy. Blocki
 `repo.read`, `catalog.read`
 
 The broker grants only the intersection with the signed phase scope. Return insufficient scope to the orchestrator. Follow the [project instructions](../../AGENTS.md) and [phase table](../../README.md#follow-one-story). Include evidence sources, assumptions and resource usage in the handoff.
+
+Compare discovered script tags with the approved case catalog and inspect the source annotation. Reject a missing or wrong source, case or suite tag. Verify that a Smoke case exercises a critical core path and the E2E assertion observes the completed user journey.
+
+Run `node scripts/check-case-tags.ts approved-catalog.json discovery.json` against the scoped Playwright JSON listing. Include only approved automation cases in the catalog. Each row supplies `caseId`, `source` and `profile`; the check requires one script per discovered case and browser project.
