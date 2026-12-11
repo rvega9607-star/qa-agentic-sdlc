@@ -1,7 +1,7 @@
 {
   "name": "qa-sdlc",
-  "version": "0.1.0",
-  "description": "Plan QA coverage, draft Playwright tests, review changes and triage CI results.",
+  "version": "0.2.0",
+  "description": "Plan and review QA work, triage CI results and check supervised gates through an optional MCP connection.",
   "author": {
     "name": "Rubén Vega"
   },

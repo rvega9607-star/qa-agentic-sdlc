@@ -13,7 +13,7 @@
     "test:policy": "node --test \"checks/*.test.ts\"",
     "eval:demo": "node examples/evals/score.ts --demo",
     "plugin:sync": "node scripts/plugin-assets.mjs --write",
-    "plugin:pack": "node scripts/plugin-assets.mjs && python3 scripts/package-plugins.py"
+    "plugin:pack": "node scripts/plugin-assets.mjs && python3 scripts/test-package-plugins.py && python3 scripts/package-plugins.py"
   },
   "license": "MIT",
   "repository": {

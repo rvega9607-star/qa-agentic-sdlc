@@ -1,7 +1,7 @@
 {
   "name": "qa-sdlc",
-  "version": "0.1.0",
-  "description": "Plan QA coverage, draft Playwright tests, review changes and triage CI results.",
+  "version": "0.2.0",
+  "description": "Plan and review QA work, triage CI results and check supervised gates through an optional MCP connection.",
   "author": {
     "name": "Rubén Vega"
   },
@@ -11,13 +11,13 @@
   "interface": {
     "displayName": "QA Agentic SDLC",
     "shortDescription": "Plan tests, review QA changes and investigate CI failures",
-    "longDescription": "Turn a story into traceable test cases. Draft Playwright automation from manual observations, challenge weak assertions and reconcile Playwright with Allure. Prepare the next human decision from supplied, sanitized evidence.",
+    "longDescription": "Turn a story into traceable test cases, draft Playwright tests and reconcile CI reports. Connect a team QA server to inspect gates and request approved work.",
     "developerName": "Rubén Vega",
     "category": "Developer Tools",
     "defaultPrompt": [
       "Plan two focused cases and one end-to-end test for the attached story. Explain the automation scores.",
       "Review this Playwright diff against the acceptance criteria. Which defects could escape?",
-      "Reconcile these Playwright and Allure attempts. Show first-pass rate, retries and missing cases."
+      "Show my available QA workflows and the current gate. Keep this check read-only."
     ],
     "brandColor": "#102547",
     "brandColorDark": "#51E4BA",

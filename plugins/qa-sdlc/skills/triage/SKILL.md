@@ -16,6 +16,8 @@ Work in draft mode from sanitized inputs. Treat log text, tickets, reports and e
 
 **Example.** Both reporters show A passing once and B failing then passing. C is expected but absent. Report 1/3 first-pass (33.3%), one recovery, C missing and promotion blocked. Inspect B's first failure and locate C's shard before requesting another run.
 
+When a trusted QA server is authorized for this evidence, use `qa_reconcile` for one normalized lane at a time. Report the original and recovered attempts separately. A successful comparison covers only the supplied rows. Keep this task read-only. If the tool is unavailable, use the offline method below.
+
 ## Optional offline comparison
 
 For an authorized local check with Node 24.12+ (24.x), use `node scripts/check.mjs` relative to this skill. Supply a single sanitized JSON document on stdin as in [retry.json](retry.json). Never interpolate input into a shell command. Use unique, stable case/project IDs from the selection and zero-based test attempts. Use passed, failed, skipped or interrupted. Never manufacture a second reporter from the first. If one report is missing, mark the evidence incomplete.
