@@ -1,0 +1,117 @@
+{
+  "ref": {
+    "provider": "speckit",
+    "project": "demo",
+    "key": "DRAFT-17",
+    "revision": "example-v1"
+  },
+  "feature": "drafts",
+  "actor": "Editor",
+  "criteria": [
+    {
+      "id": "AC1",
+      "behavior": "A whitespace-only title shows a visible error and preserves the previously saved title."
+    },
+    {
+      "id": "AC2",
+      "behavior": "The editor can change a title, save it and reopen the same draft with the new title persisted."
+    }
+  ],
+  "requested": 2,
+  "cases": [
+    {
+      "id": "D17-C1",
+      "kind": "functional",
+      "criteria": [
+        "AC1"
+      ],
+      "intentKey": "blank-title-rejection",
+      "expected": "The field shows an error. Reopening the draft shows the previous title.",
+      "design": {
+        "requirement": "The title must contain non-whitespace text. A rejected save preserves the prior value.",
+        "preconditions": "An editor can access an owned draft in the QA tenant.",
+        "data": "Whitespace-only title and an existing saved value.",
+        "steps": [
+          "Save a whitespace-only title.",
+          "Observe the error and reopen the draft."
+        ],
+        "rationale": "A validation error must preserve existing data.",
+        "oracle": "observable",
+        "repeatability": "isolated",
+        "frequency": "each-change",
+        "impact": "medium",
+        "effort": "existing-fixture",
+        "basis": {
+          "repeatability": "The fixture owns and removes the draft.",
+          "frequency": "The editor runs on each relevant change.",
+          "impact": "A validation error must preserve existing data.",
+          "effort": "The pilot provides the editor fixture."
+        }
+      },
+      "automationScore": 90
+    },
+    {
+      "id": "D17-C2",
+      "kind": "functional",
+      "criteria": [
+        "AC2"
+      ],
+      "intentKey": "save-confirmation",
+      "expected": "The editor displays the save confirmation.",
+      "design": {
+        "requirement": "A valid edit acknowledges the save.",
+        "preconditions": "An editor can access an owned draft in the QA tenant.",
+        "data": "An owned draft and a valid replacement title.",
+        "steps": [
+          "Replace the title and save.",
+          "Observe the confirmation."
+        ],
+        "rationale": "Feedback tells the editor whether the action completed.",
+        "oracle": "observable",
+        "repeatability": "isolated",
+        "frequency": "each-change",
+        "impact": "medium",
+        "effort": "existing-fixture",
+        "basis": {
+          "repeatability": "The fixture owns and removes the draft.",
+          "frequency": "The editor runs on each relevant change.",
+          "impact": "Feedback tells the editor whether the action completed.",
+          "effort": "The pilot provides the editor fixture."
+        }
+      },
+      "automationScore": 90
+    },
+    {
+      "id": "D17-E1",
+      "kind": "e2e",
+      "criteria": [
+        "AC2"
+      ],
+      "intentKey": "recover-saved-draft-from-list",
+      "expected": "The editor opens a draft from the list, edits and saves it, returns to the list, then reopens the draft with the updated title.",
+      "design": {
+        "requirement": "An editor can return to a saved draft and see the edited title.",
+        "preconditions": "An editor can access an owned draft in the QA tenant.",
+        "data": "An owned draft with known starting and replacement titles.",
+        "steps": [
+          "Open the draft from the list.",
+          "Edit and save.",
+          "Return to the list and reopen the same draft."
+        ],
+        "rationale": "An acknowledged edit must survive reopening.",
+        "oracle": "observable",
+        "repeatability": "isolated",
+        "frequency": "each-change",
+        "impact": "high",
+        "effort": "existing-fixture",
+        "basis": {
+          "repeatability": "The fixture owns and removes the draft.",
+          "frequency": "The editor runs on each relevant change.",
+          "impact": "An acknowledged edit must survive reopening.",
+          "effort": "The pilot provides the editor fixture."
+        }
+      },
+      "automationScore": 100
+    }
+  ]
+}

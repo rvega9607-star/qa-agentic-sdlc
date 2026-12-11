@@ -1,0 +1,11 @@
+{
+  "name": "qa-sdlc",
+  "version": "0.1.0",
+  "description": "Plan QA coverage, draft Playwright tests, review changes and triage CI results.",
+  "author": {
+    "name": "Rubén Vega"
+  },
+  "repository": "https://github.com/rvega9607-star/qa-agentic-sdlc",
+  "license": "MIT",
+  "icon": "./assets/icon.png"
+}

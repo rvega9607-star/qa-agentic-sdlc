@@ -36,6 +36,16 @@ jobs:
           package-manager-cache: false
       - name: Run the offline policy suite
         run: npm run test:policy
+      - name: Build Claude and OpenAI plugins from the checked revision
+        run: npm run plugin:pack
+      - name: Save the two installable packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-sdlc-plugins-${{ github.sha }}
+          path: |
+            dist/qa-sdlc-claude.zip
+            dist/qa-sdlc-openai.zip
+          if-no-files-found: error
 
   report:
     if: always()

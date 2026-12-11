@@ -1,0 +1,27 @@
+{
+  "name": "qa-sdlc",
+  "version": "0.1.0",
+  "description": "Plan QA coverage, draft Playwright tests, review changes and triage CI results.",
+  "author": {
+    "name": "Rubén Vega"
+  },
+  "repository": "https://github.com/rvega9607-star/qa-agentic-sdlc",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "QA Agentic SDLC",
+    "shortDescription": "Plan tests, review QA changes and investigate CI failures",
+    "longDescription": "Turn a story into traceable test cases. Draft Playwright automation from manual observations, challenge weak assertions and reconcile Playwright with Allure. Prepare the next human decision from supplied, sanitized evidence.",
+    "developerName": "Rubén Vega",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Plan two focused cases and one end-to-end test for the attached story. Explain the automation scores.",
+      "Review this Playwright diff against the acceptance criteria. Which defects could escape?",
+      "Reconcile these Playwright and Allure attempts. Show first-pass rate, retries and missing cases."
+    ],
+    "brandColor": "#102547",
+    "brandColorDark": "#51E4BA",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "qa-workflows",
+  "owner": {
+    "name": "Rubén Vega"
+  },
+  "plugins": [
+    {
+      "name": "qa-sdlc",
+      "source": "./plugins/qa-sdlc",
+      "description": "Plan QA coverage, draft Playwright tests, review changes and triage CI results."
+    }
+  ],
+  "description": "QA case design, automation review and CI triage for supervised teams."
+}

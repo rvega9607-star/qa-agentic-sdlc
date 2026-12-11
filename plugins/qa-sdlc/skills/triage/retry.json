@@ -1,0 +1,13 @@
+{
+  "expected": ["A@chromium", "B@chromium", "C@chromium"],
+  "playwright": [
+    { "id": "A@chromium", "attempt": 0, "status": "passed" },
+    { "id": "B@chromium", "attempt": 0, "status": "failed" },
+    { "id": "B@chromium", "attempt": 1, "status": "passed" }
+  ],
+  "allure": [
+    { "id": "A@chromium", "attempt": 0, "status": "passed" },
+    { "id": "B@chromium", "attempt": 0, "status": "failed" },
+    { "id": "B@chromium", "attempt": 1, "status": "passed" }
+  ]
+}
