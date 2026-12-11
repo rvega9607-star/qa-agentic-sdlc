@@ -64,6 +64,7 @@ export async function openRuntime() {
       resource: 'https://qa.example.org/mcp',
       issuer: 'https://id.example.org',
       jwksUri: 'https://id.example.org/.well-known/jwks.json',
+      requestsPerMinute: 600,
       origins: [],
     },
   };
@@ -74,7 +75,7 @@ export async function openRuntime() {
 node mcp/server.mjs --http /etc/qa/operator.mjs
 ```
 
-1. Forward HTTPS on port 443 to `127.0.0.1:8787` on the same machine. Preserve the exact public Host, Authorization and Origin headers. Forward POST /mcp and GET /.well-known/oauth-protected-resource with and without the /mcp suffix. Disable retries for POST. Rate limit requests and redact headers and bodies from logs. The transport is stateless Streamable HTTP with JSON responses.
+1. Forward HTTPS on port 443 to `127.0.0.1:8787` on the same machine. Preserve the exact public Host, Authorization and Origin headers. Forward POST /mcp and GET /.well-known/oauth-protected-resource with and without the /mcp suffix. Disable retries for POST. Set per-client limits at the proxy and redact headers and bodies from logs. Before verifying tokens the server also limits all clients together to 600 requests per minute per process by default. Set `requestsPerMinute` to a positive integer to adjust this limit. Excess requests return HTTP 429 with `Retry-After`. The transport is stateless Streamable HTTP with JSON responses.
 2. Configure your OAuth authorization server for the client's registration method, approved redirects, authorization code with PKCE and resource indicators. Issue short-lived RS256 access tokens with type `at+jwt`, exact issuer, a single audience equal to the full resource URL, stable nonempty `sub`, expiry and space-separated `scope`. Require `qa:read`. Grant `qa:execute` only to users who need actions. The resource server verifies tokens through the configured JWKS. It does not issue tokens.
 3. Allow only required exact HTTPS origins in `origins`. An empty list accepts clients that omit Origin. Verify unauthenticated POST returns 401 with a resource metadata challenge. Discovery must return the configured issuer and resource. A token for another audience must fail.
 4. In [ChatGPT](https://developers.openai.com/api/docs/guides/custom-mcp-server), add a custom MCP server in Plugins. In [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), add a custom connector. Use the HTTPS resource and OAuth. Workspace controls may require an administrator. Reconnect after changing scopes or available tools. Test with a read-only user first.

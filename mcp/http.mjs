@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 
@@ -11,7 +12,13 @@ function https(value) {
 
 // Terminate TLS at a trusted reverse proxy that preserves the public Host.
 // The optional fetch dependency lets tests serve a local JWKS without a network call.
-export function createHttpApp({ resource, issuer, jwksUri, origins = [] }, createServer, jwksFetch) {
+export function createHttpApp(
+  { resource, issuer, jwksUri, origins = [], requestsPerMinute = 600 },
+  createServer,
+  jwksFetch,
+) {
+  if (!Number.isSafeInteger(requestsPerMinute) || requestsPerMinute < 1)
+    throw new Error('Expected a positive HTTP request limit');
   const endpoint = https(resource);
   if (resource !== endpoint.origin + '/mcp' || typeof issuer !== 'string' || !Array.isArray(origins))
     throw new Error('Invalid MCP resource, issuer or origins');
@@ -48,6 +55,16 @@ export function createHttpApp({ resource, issuer, jwksUri, origins = [] }, creat
       bearer_methods_supported: ['header'],
     }),
   );
+  // Bound verification work across this loopback listener. The edge proxy
+  // enforces per-client quotas. Never key on an unverified forwarding header.
+  const limiter = rateLimit({
+    windowMs: 60_000,
+    limit: requestsPerMinute,
+    keyGenerator: () => 'mcp',
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+  });
+  app.use('/mcp', limiter);
   app.all('/mcp', async (req, res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
     if (!token || req.headersDistinct.authorization?.length !== 1)

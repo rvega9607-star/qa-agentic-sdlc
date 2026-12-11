@@ -14,7 +14,7 @@ const issuer = 'https://auth.example.org';
 const jwksUri = issuer + '/keys';
 const origins = ['https://trusted.example.org'];
 
-async function fixture(t) {
+async function fixture(t, requestsPerMinute) {
   const listener = createServer().listen(0, '127.0.0.1');
   await once(listener, 'listening');
   t.after(() => listener.close());
@@ -32,7 +32,7 @@ async function fixture(t) {
   }
   listener.on(
     'request',
-    createHttpApp({ resource, issuer, jwksUri, origins }, server, async (url) => {
+    createHttpApp({ resource, issuer, jwksUri, origins, requestsPerMinute }, server, async (url) => {
       assert.equal(url, jwksUri);
       return Response.json(jwks);
     }),
@@ -127,7 +127,19 @@ test('blocks untrusted origins, hosts, query parameters, batches and oversized b
   assert.equal(await post(JSON.stringify({ value: 'x'.repeat(1024 * 1024) })), 413);
 });
 
-test('operator configuration requires an HTTPS resource and exact trusted origins', () => {
+test('limits MCP requests before token verification even when forwarding headers change', async (t) => {
+  const { origin, endpoint, calls, sign } = await fixture(t, 2);
+  const post = (headers) => fetch(endpoint, { method: 'POST', headers });
+  assert.equal((await post({})).status, 401);
+  assert.equal((await post({ authorization: 'Bearer invalid' })).status, 401);
+  const limited = await post({ authorization: 'Bearer ' + (await sign()), 'x-forwarded-for': '192.0.2.1' });
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get('retry-after')) > 0);
+  assert.equal(calls.length, 0);
+  assert.equal((await fetch(origin + '/.well-known/oauth-protected-resource/mcp')).status, 200);
+});
+
+test('operator configuration requires an HTTPS resource, exact trusted origins and a positive limit', () => {
   const config = { issuer, jwksUri, resource: 'https://qa.example.org/mcp', origins };
   for (const change of [
     { resource: 'http://qa.example.org/mcp' },
@@ -135,6 +147,8 @@ test('operator configuration requires an HTTPS resource and exact trusted origin
     { jwksUri: 'https://user:pw@example.org' },
     { origins: ['*'] },
     { origins: [issuer + '/path'] },
+    { requestsPerMinute: 0 },
+    { requestsPerMinute: 1.5 },
   ]) {
     assert.throws(() => createHttpApp({ ...config, ...change }, () => {}));
   }
