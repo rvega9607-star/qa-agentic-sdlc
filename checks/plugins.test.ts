@@ -20,6 +20,7 @@ test('both marketplaces install the same version and self-contained set of skill
   const openai = json(plugin + '/.codex-plugin/plugin.json');
   const anthropic = json(plugin + '/.claude-plugin/plugin.json');
   assert.equal(anthropic.version, openai.version);
+  assert.match(openai.version, /^0\.2\.\d+$/);
   for (const entry of [codex.plugins[0], claude.plugins[0], openai, anthropic]) {
     assert.equal(entry.name, 'qa-sdlc');
     assert.equal(entry.mcpServers, undefined);
@@ -34,6 +35,18 @@ test('both marketplaces install the same version and self-contained set of skill
   }
   const workflow = read(plugin + '/skills/workflow/SKILL.md');
   for (const phase of phases) assert.ok(workflow.includes('`' + phase + '`'), phase);
+});
+
+test('the workflow skill keeps the two dispatch modes separate and covers recovery', () => {
+  const body = read(plugin + '/skills/workflow/SKILL.md');
+  assert.match(body, /For `supervised`, use `qa_apply_gate`/);
+  assert.match(body, /For `headless`, use `qa_sync_issue`/);
+  for (const tool of ['qa_workflows', 'qa_gate_status', 'qa_receipt_status', 'qa_next']) {
+    assert.ok(body.includes(tool));
+  }
+  for (const skill of ['automate', 'plan', 'review', 'triage']) {
+    assert.doesNotMatch(read(plugin + '/skills/' + skill + '/SKILL.md'), /qa_apply_gate|qa_sync_issue/);
+  }
 });
 
 test('packaged policy snapshots and the input example match their sources', () => {

@@ -41,6 +41,52 @@ If ChatGPT upload is unavailable, a local repo marketplace is another option in 
 
 See the official guides to [Claude plugins](https://claude.com/docs/plugins/build), [ChatGPT plugin permissions](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) and [Codex marketplaces](https://developers.openai.com/plugins/build/plugins).
 
+## Connect the shared QA server
+
+Version 0.2.0 supports a separately installed Model Context Protocol (MCP) server. The standard ZIPs and marketplace install leave the server address unset. You can keep using the five skills offline.
+
+### Local analysis in a coding client
+
+From a reviewed checkout containing the [MCP server](https://github.com/rvega9607-star/qa-agentic-sdlc/blob/3dde7a6a76f89bf498bb78a625560f34b67a35dc/mcp/README.md), run the following with Node.js 24.12+ in the 24.x series. Register only the client you use. Keep this checkout at the same path so the client can start the server.
+
+```sh
+npm ci --prefix mcp --ignore-scripts
+# Claude Code
+claude mcp add --scope user qa-sdlc -- node "$PWD/mcp/server.mjs"
+# Codex CLI
+codex mcp add qa-sdlc -- node "$PWD/mcp/server.mjs"
+```
+
+Open a fresh session and ask “Use qa_next to show the next phase after an accepted merge.” Expect `final-local`. This is a routing example. Registering the default local server does not give a client access to team workflows.
+
+### Hosted connection
+
+Ask your operator for the approved HTTPS resource and confirm the hostname before signing in. The team deploys the server and configures OAuth, authorized workflows and external approvals separately. Use a single connection per client.
+
+- **ChatGPT** — In [Plugins](https://chatgpt.com/plugins), select **+** → **Add custom MCP server**. Supply the server URL, configure OAuth and install the resulting plugin. Use it alongside the QA skills. See [OpenAI's connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+- **Claude** — In **Customize** → **Connectors**, select **Add custom connector**, supply the server URL and follow the OAuth flow. In a managed workspace the administrator may need to add it first. See [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+For clients that import an MCP configuration from a ZIP, a maintainer can build a separate pair with the team's address. Replace the example hostname with a trusted, lowercase DNS name. Use HTTPS on the default port, the exact path `/mcp` and no credentials or URL parameters.
+
+```sh
+npm run plugin:pack -- --mcp-url https://qa.example.org/mcp
+```
+
+Use `dist/qa-sdlc-claude-mcp.zip` or `dist/qa-sdlc-openai-mcp.zip` only within that team. The ZIP includes the server URL in `.mcp.json`. An upload cannot deploy a server or complete user authentication. If the client skips MCP settings, register the connector directly. The default offline ZIPs remain separate.
+
+### Verify access before dispatch
+
+Start with “List my QA workflows and show the current gate for the selected story. Do not advance it.” The client should call `qa_workflows` and `qa_gate_status`. A missing tool or denied workflow means no verified live result.
+
+| Requested task | Tool | Boundary |
+| --- | --- | --- |
+| Normalize a story or validate a plan | `qa_intake`, `qa_plan` | Use sanitized inputs approved for the server. |
+| Compare normalized test attempts or model a transition | `qa_reconcile`, `qa_next` | The result provides analysis only. |
+| Apply one supervised gate | `qa_apply_gate` | Use the exact preview digest and external approval. Query `qa_receipt_status` after an interrupted call. |
+| Process one headless issue | `qa_sync_issue` | A sync can post updates and execute a previously approved gate. Recheck `qa_gate_status` after interruption. |
+
+Request a write only for an explicitly selected operation with execution access. If the preview changes, stop for a new review. Keep signatures and voting outside chat. Never retry an uncertain write until the operator reconciles the outcome.
+
 ## Verify the first conversation
 
 Paste the following in a new chat with the plugin selected.
@@ -72,7 +118,7 @@ The [normalized retry example](../plugins/qa-sdlc/skills/triage/retry.json) repr
 
 ## Permissions and updates
 
-Share only sanitized inputs approved for the host. Keep credentials, private recordings, signing keys and raw evidence outside chat. This plugin has no hooks, MCP servers or provider grants. The skills prepare drafts. They cannot establish an independent review, authenticate a comment, issue a receipt, run CI or change a deployment. The [supervised host](supervised-host.md) and [human approval protocol](gates.md) govern those actions. The separate headless service remains optional.
+Share only sanitized inputs approved for the host. Keep credentials, private recordings, signing keys and raw evidence outside chat. The plugin bundles no hooks, credentials or server executable. Only a separately authorized host can execute protected work. A model cannot grant itself an independent review, a vote or a valid receipt. The [supervised host](supervised-host.md) and [human approval protocol](gates.md) govern those actions. The separate headless service remains optional.
 
 For maintainers, edit the [shared skills](../plugins/qa-sdlc/skills) once. The installed directory must be self-contained. Run `npm run plugin:sync` after changing the source scoring, plan validation, health comparison, example story or license. Review the generated differences. Update both manifest versions together and keep the archive allowlist in [the packager](../scripts/package-plugins.py) current. Run the checks below before distributing a new build.
 

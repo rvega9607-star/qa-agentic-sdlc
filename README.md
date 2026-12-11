@@ -6,7 +6,7 @@ A TypeScript reference implementation for QA teams that use agents to turn a use
 
 ## Use the plugin
 
-[Install QA Agentic SDLC in Claude, ChatGPT or Codex](docs/plugins.md) to plan cases, draft Playwright tests, review a diff, investigate CI failures or identify the next human decision. Try the example with one retry and one missing case. The plugin works from sanitized inputs. Your protected host keeps control of approvals and external actions.
+[Install QA Agentic SDLC in Claude, ChatGPT or Codex](docs/plugins.md) to plan cases, draft Playwright tests, review a diff, investigate CI failures or identify the next human decision. Try the example with one retry and one missing case. The plugin works offline with sanitized inputs. [Connect your QA MCP server](docs/plugins.md#connect-the-shared-qa-server) to inspect workflow status and request a single supervised action or headless issue sync. Your host verifies human approvals.
 
 ## Quick start
 
