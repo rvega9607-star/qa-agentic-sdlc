@@ -116,14 +116,19 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
   }
   return Object.freeze({
     prepare,
-    async apply(draftId: string, ownerSignature?: Buffer) {
+    async apply(draftId: string, ownerSignature?: Buffer, expectedPacket?: string) {
       const draft = await prepare(draftId);
       const e = Object.freeze(draft.envelope);
       const manifest = draft.manifest;
       const actions = new Map(manifest.actions.map((action) => [action.id, Object.freeze(action)]));
       let manual: ProtectedManualPlan | undefined;
       let featureMapped = false;
-      const { receipt, signature, verificationKey } = broker.registerDecision(e, manifest, ownerSignature);
+      const { receipt, signature, verificationKey } = broker.registerDecision(
+        e,
+        manifest,
+        ownerSignature,
+        expectedPacket,
+      );
       if (!draft.teamApproval && !verificationKey.equals(options.ownerKey))
         throw new Error('Solo host and broker identities differ');
       const now = () => options.now?.() ?? new Date();

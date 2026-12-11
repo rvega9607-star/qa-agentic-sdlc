@@ -82,7 +82,12 @@ async function duplication(src, print) {
 
 const [mode, option] = process.argv.slice(2);
 const src = await listFiles('src', '.ts');
-const files = [...src, ...(await listFiles('checks', '.ts')), ...(await listFiles('quality', '.mjs'))];
+const files = [
+  ...src,
+  ...(await listFiles('checks', '.ts')),
+  ...(await listFiles('quality', '.mjs')),
+  ...(await listFiles('mcp', '.mjs')),
+];
 let passed;
 switch (mode) {
   case 'types':

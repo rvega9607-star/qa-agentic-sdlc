@@ -47,7 +47,7 @@ Version 0.2.0 supports a separately installed Model Context Protocol (MCP) serve
 
 ### Local analysis in a coding client
 
-From a reviewed checkout containing the [MCP server](https://github.com/rvega9607-star/qa-agentic-sdlc/blob/3dde7a6a76f89bf498bb78a625560f34b67a35dc/mcp/README.md), run the following with Node.js 24.12+ in the 24.x series. Register only the client you use. Keep this checkout at the same path so the client can start the server.
+From a reviewed checkout containing the [MCP server](../mcp/README.md), run the following with Node.js 24.12+ in the 24.x series. Register only the client you use. Keep this checkout at the same path so the client can start the server.
 
 ```sh
 npm ci --prefix mcp --ignore-scripts

@@ -95,6 +95,7 @@ test('dispatches a signed foundation action through the durable broker and consu
   assert.equal(run.next, 'intake');
   assert.deepEqual(f.calls, ['read']);
   assert.equal(f.broker.status(f.receipt).state, 'finished');
+  assert.equal(f.broker.status(f.receipt).outcome, 'accepted');
   assert.equal(await f.broker.claim(f.envelope, f.receipt), 'conflict');
   const next = { ...f.envelope, nonce: randomUUID(), phase: 'intake' as const, previousReceipt: f.receipt };
   assert.doesNotThrow(() => f.broker.register(next, f.signature(next), f.manifest));
