@@ -34,6 +34,20 @@ jobs:
         with:
           node-version: '24.13.1'
           package-manager-cache: false
+      - name: Install the isolated MCP dependencies
+        run: npm ci --prefix mcp --ignore-scripts --no-audit --no-fund
+      - name: Check the MCP clients, signed dispatch and OAuth transport
+        run: npm test --prefix mcp
+      - name: Check out the pinned headless controller and core for the offline test
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: rvega9607-star/qa-agentic-sdlc-headless
+          ref: 2268bb3988e388ef12d2e0d577b4d3899c13f258
+          path: .qa-private/mcp-controller
+          submodules: true
+          persist-credentials: false
+      - name: Rehearse an issue correction and signed approval through MCP
+        run: npm run test:headless --prefix mcp -- "$GITHUB_WORKSPACE/.qa-private/mcp-controller"
       - name: Run the offline policy suite
         run: npm run test:policy
 

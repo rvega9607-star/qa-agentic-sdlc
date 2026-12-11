@@ -7,6 +7,7 @@ import test, { type TestContext } from 'node:test';
 import {
   LocalApprovalBroker,
   manifestDigest,
+  packetDigest,
   type BrokerAction,
   type BrokerHost,
   type BrokerManifest,
@@ -268,4 +269,20 @@ test('a changed roster invalidates staged votes and stale service processes cann
   f.state.generation = 1;
   await assert.rejects(f.broker.claim(f.envelope, receipt), /Stale team policy/);
   assert.deepEqual(f.applied, []);
+});
+
+test('an old MCP preview cannot authorize a newer valid team quorum', async (t) => {
+  const f = setup(t, 'small');
+  const original = await f.vote(['requester']);
+  const expected = packetDigest(f.envelope, original.payloadDigest);
+  f.state.story = 'QA-18';
+  const updated = await f.vote(['requester']);
+  assert.notEqual(updated.payloadDigest, original.payloadDigest);
+  await assert.rejects(f.host.apply('draft', undefined, expected), /packet changed/);
+  assert.equal(f.state.attestations, 0);
+  assert.deepEqual(f.applied, []);
+  const result = await f.host.apply('draft', undefined, packetDigest(f.envelope, updated.payloadDigest));
+  assert.equal(f.broker.receiptState('shop', 'story-stream', result.receipt)?.state, 'finished');
+  assert.equal(f.broker.receiptState('other', 'story-stream', result.receipt), undefined);
+  assert.equal(f.broker.receiptState('shop', 'other', result.receipt), undefined);
 });
