@@ -2,7 +2,7 @@ import parser from '@typescript-eslint/parser';
 
 export default [
   {
-    files: ['src/**/*.ts', 'checks/**/*.ts', 'quality/**/*.mjs'],
+    files: ['src/**/*.ts', 'checks/**/*.ts', 'quality/**/*.mjs', 'mcp/**/*.mjs'],
     languageOptions: { parser, ecmaVersion: 'latest', sourceType: 'module' },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {

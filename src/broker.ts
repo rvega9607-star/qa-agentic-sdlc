@@ -87,6 +87,11 @@ export interface BrokerHost {
   now?: () => Date;
 }
 
+// Include the protected team approval payload in the same fingerprint as the headless controller.
+export function packetDigest(envelope: ChangeEnvelope, teamPayload?: string) {
+  return digest(digest(approvalBytes(envelope)) + '/' + (teamPayload ?? 'solo'));
+}
+
 export function manifestDigest(m: BrokerManifest): string {
   const fields = [
     1,
@@ -141,7 +146,15 @@ function validateManifest(m: BrokerManifest, e: ChangeEnvelope) {
   if (m.actions.filter((a) => a.kind !== 'cleanup' && !a.optional).length > m.maxEffects)
     throw new Error('Required actions exceed budget');
 }
-type Run = { receipt: string; stream: string; envelope: string; state: string; revoked: number; manifest: string };
+type Run = {
+  receipt: string;
+  stream: string;
+  envelope: string;
+  state: string;
+  outcome: PhaseOutcome | null;
+  revoked: number;
+  manifest: string;
+};
 type Effect = { state: 'pending' | 'applied' | 'absent' };
 interface CompletionDetails {
   incident?: LearningIncident;
@@ -463,7 +476,12 @@ export class LocalApprovalBroker implements ReceiptStore {
   }
 
   /** Trusted host entry for solo and team deployments. Workers get only the receipt-bound invoke facade. */
-  registerDecision(envelope: ChangeEnvelope, manifest: BrokerManifest, ownerSignature?: Buffer) {
+  registerDecision(
+    envelope: ChangeEnvelope,
+    manifest: BrokerManifest,
+    ownerSignature?: Buffer,
+    expectedPacket?: string,
+  ) {
     this.refreshTeamAuthority();
     validateManifest(manifest, envelope);
     if (envelope.ownerId !== this.signer.id || manifestDigest(manifest) !== envelope.scopeSha256)
@@ -473,9 +491,11 @@ export class LocalApprovalBroker implements ReceiptStore {
     return this.atomic(() => {
       let signature = ownerSignature;
       let teamRecord: { decision: ReturnType<typeof verifyTeamApprovals>; proofs: StoredProof[] } | undefined;
-      if (this.team) {
+      const req = this.team ? this.teamRequest(envelope, manifest) : undefined;
+      if (expectedPacket !== undefined && packetDigest(envelope, req?.payload) !== expectedPacket)
+        throw new Error('Reviewed packet changed before registration');
+      if (this.team && req) {
         if (ownerSignature !== undefined) throw new Error('Team approvals must come from the protected directory');
-        const req = this.teamRequest(envelope, manifest);
         const approvals = this.team.approvals(req.payload);
         const decision = verifyTeamApprovals(req.policy, req.pinnedPolicyDigest, req.context, approvals, this.now());
         teamRecord = {
@@ -785,10 +805,21 @@ export class LocalApprovalBroker implements ReceiptStore {
       }
     });
   }
+  /** Read only the outcome of an enrolled stream. Never export its manifest or action IDs. */
+  receiptState(project: string, stream: string, receipt: string) {
+    const row = this.db
+      .prepare(
+        "SELECT state,revoked,outcome FROM runs WHERE receipt=? AND stream=? AND json_extract(envelope,'$.project')=?",
+      )
+      .get(receipt, stream, project);
+    if (!row) return undefined;
+    return { state: row.state, revoked: Boolean(row.revoked), outcome: row.outcome };
+  }
   status(receipt: string) {
     const r = this.run(receipt);
     return {
       state: r.state,
+      outcome: r.outcome,
       revoked: Boolean(r.revoked),
       effects: this.db.prepare('SELECT id,state FROM effects WHERE receipt=? ORDER BY id').all(receipt),
     };

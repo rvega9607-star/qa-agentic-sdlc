@@ -10,6 +10,8 @@ A TypeScript reference implementation for QA teams that use agents to turn a use
 
 ## Quick start
 
+Use Claude, ChatGPT or Codex? [Connect the shared QA MCP server](mcp/README.md) to check cases and CI results, then link your supervised host or headless issue controller when the team is ready.
+
 Already using Playwright? [Add the advisory or enforcing review to an existing GitHub Actions job](docs/playwright-action.md).
 
 Use Node.js 24.12 or later in the 24.x series. The core checks use only Node.js built-ins.
