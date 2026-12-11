@@ -25,6 +25,7 @@ traces/
 *.mp4
 *.mov
 *.png
+!/plugins/qa-sdlc/assets/icon.png
 *.jpg
 *.jpeg
 *.webp

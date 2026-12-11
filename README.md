@@ -4,6 +4,10 @@ A TypeScript reference implementation for QA teams that use agents to turn a use
 
 **Try the policy tests first.** They run offline with synthetic data, a durable approval broker, private per-case evidence and independent release signatures. The [browser pilot](docs/qa-pilot.md) runs a real Playwright suite against a loopback app, reconciles its results with Allure and exercises a controlled failure. The [supervised workflow](docs/supervised-workflow.md) explains how a team connects its own tenant, signing identities, agents and deployment adapter.
 
+## Use the plugin
+
+[Install QA Agentic SDLC in Claude, ChatGPT or Codex](docs/plugins.md) to plan cases, draft Playwright tests, review a diff, investigate CI failures or identify the next human decision. Try the example with one retry and one missing case. The plugin works from sanitized inputs. Your protected host keeps control of approvals and external actions.
+
 ## Quick start
 
 Use Claude, ChatGPT or Codex? [Connect the shared QA MCP server](mcp/README.md) to check cases and CI results, then link your supervised host or headless issue controller when the team is ready.
