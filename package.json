@@ -11,7 +11,9 @@
     "onboarding": "node src/onboarding-cli.ts",
     "benchmark:team": "node examples/team-benchmark/score.ts",
     "test:policy": "node --test \"checks/*.test.ts\"",
-    "eval:demo": "node examples/evals/score.ts --demo"
+    "eval:demo": "node examples/evals/score.ts --demo",
+    "plugin:sync": "node scripts/plugin-assets.mjs --write",
+    "plugin:pack": "node scripts/plugin-assets.mjs && python3 scripts/package-plugins.py"
   },
   "license": "MIT",
   "repository": {
