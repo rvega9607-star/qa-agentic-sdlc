@@ -68,6 +68,7 @@ The [manual handoff](examples/manual-handoff.json) shows what the tester passes 
 | [CI Markdown reports](docs/ci-reports.md) | Download the run and attempt summary, find failed case IDs and job steps, and check Allure and fixture cleanup |
 | [Code quality](docs/code-quality.md) and [skill evaluation](docs/skill-evaluation.md) | Reproduce the compiler, lint, format and clone checks, and compare expert and baseline trials |
 | [Human approval protocol](docs/gates.md) | Drafts, signatures, expiry, idempotency and recovery |
+| [Feature memory](docs/feature-memory.md) | Approve a redacted observation from a previous story and invalidate it when the feature context changes |
 | [Reusable manual handoffs](docs/manual-handoffs.md) | Private per-case observations, indexed references and direct lookup for coding |
 | [Integrations](docs/integrations.md) | Spec Kit, Jira, Azure DevOps, browser actions, messaging and optional submodules |
 | [Test quality and release](docs/quality-and-release.md) | POM design, seed cleanup, local/CI parity, Allure and release health |

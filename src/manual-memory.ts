@@ -14,6 +14,8 @@ export interface ManualScope {
   environment: string;
   planHash: string;
   contextHash: string;
+  // Only verified, explicitly enrolled features can contribute reusable observations.
+  memory?: { tenant: string; contractHash: string };
 }
 export interface ManualPlan {
   automationIds?: readonly string[];
@@ -47,16 +49,26 @@ export interface CodingPacket {
 }
 
 function requireHash(value: string) {
-  if (!/^[a-f0-9]{64}$/.test(value)) throw new Error('Invalid handoff digest');
+  if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) throw new Error('Invalid handoff digest');
   return value;
 }
 function sourceKey(s: SourceRef) {
   return [s.provider, s.project, s.key, s.revision];
 }
+export function featureScopeHash(s: ManualScope) {
+  if (!s.memory) throw new Error('Feature memory is disabled');
+  const fields = [s.memory.tenant, s.project, s.story.provider, s.story.project, s.feature, s.appBuild, s.environment];
+  if (fields.some((v) => typeof v !== 'string' || !v.trim())) throw new Error('Incomplete feature scope');
+  return digest(
+    JSON.stringify(['qa/feature/v1', ...fields, requireHash(s.contextHash), requireHash(s.memory.contractHash)]),
+  );
+}
+
 function scopeHash(s: ManualScope) {
   const fields = [s.project, s.storyRevision, ...sourceKey(s.story), s.feature, s.appBuild, s.environment];
   if (fields.some((v) => typeof v !== 'string' || !v.trim())) throw new Error('Incomplete manual scope');
-  return digest(JSON.stringify([1, ...fields, requireHash(s.planHash), requireHash(s.contextHash)]));
+  const base = digest(JSON.stringify([1, ...fields, requireHash(s.planHash), requireHash(s.contextHash)]));
+  return s.memory === undefined ? base : digest(JSON.stringify([base, featureScopeHash(s)]));
 }
 function validateCases(ids: string[]) {
   if (!ids.length || new Set(ids).size !== ids.length || ids.some((v) => typeof v !== 'string' || !v.trim())) {
@@ -66,7 +78,10 @@ function validateCases(ids: string[]) {
 function planScopeHash(plan: ManualPlan) {
   const key = scopeHash(plan.scope);
   const profile = plan.verification;
-  if (profile === undefined) return key;
+  if (profile === undefined) {
+    if (plan.scope.memory) throw new Error('Feature memory requires verified fixtures');
+    return key;
+  }
   if (
     !profile ||
     !Array.isArray(profile.seededCases) ||
@@ -275,7 +290,11 @@ export async function collectManualRun(
   } finally {
     ledger?.close();
   }
-  const index = encode({ version: profile ? 2 : 1, scopeHash: key, receipt, outcome, cases });
+  const feature =
+    plan.scope.memory && outcome === 'accepted'
+      ? { hash: featureScopeHash(plan.scope), caseIds: plan.caseIds.filter((id) => plan.automationIds?.includes(id)) }
+      : undefined;
+  const index = encode({ version: profile ? 2 : 1, scopeHash: key, receipt, outcome, cases, feature });
   await publishOnce(join(dir, 'index.json'), index);
   return { outcome, reference: { scopeHash: key, receipt, indexHash: digest(index) } };
 }
@@ -293,11 +312,14 @@ export async function recoverManualFixtures(plan: ManualPlan, receipt: string, c
   }
 }
 
-export async function openCodingPacket(plan: ManualPlan, reference: ManualReference): Promise<CodingPacket> {
-  validateCases(plan.caseIds);
-  const key = planScopeHash(plan);
-  if (reference.scopeHash !== key) throw new Error('Manual handoff is stale for this scope');
-  const dir = location(plan.workspace, key, reference.receipt);
+async function openIndex(
+  workspace: string,
+  reference: ManualReference,
+  verified: boolean,
+  caseIds?: readonly string[],
+) {
+  const key = reference.scopeHash;
+  const dir = location(workspace, key, reference.receipt);
   const bytes = await readFile(join(dir, 'index.json'));
   if (digest(bytes) !== requireHash(reference.indexHash)) throw new Error('Manual index integrity check failed');
   const index = JSON.parse(bytes.toString('utf8')) as {
@@ -306,24 +328,26 @@ export async function openCodingPacket(plan: ManualPlan, reference: ManualRefere
     receipt: string;
     outcome: string;
     cases: CaseEntry[];
+    feature?: { hash: string; caseIds: string[] };
   };
   if (
-    index.version !== (plan.verification ? 2 : 1) ||
+    index.version !== (verified ? 2 : 1) ||
     index.scopeHash !== key ||
     index.receipt !== reference.receipt ||
     index.outcome !== 'accepted' ||
     !Array.isArray(index.cases) ||
-    index.cases.length !== plan.caseIds.length ||
+    !index.cases.length ||
+    (caseIds && index.cases.length !== caseIds.length) ||
     !index.cases.every(
       (entry, i) =>
-        entry.caseId === plan.caseIds[i] &&
+        (!caseIds || entry.caseId === caseIds[i]) &&
         entry.outcome === 'passed' &&
         ['verified', 'not-needed'].includes(entry.cleanup),
     )
   )
     throw new Error('Manual run is incomplete or blocked');
-  if (plan.verification) {
-    const ledger = await FixtureLedger.open(plan.workspace, key, reference.receipt, true);
+  if (verified) {
+    const ledger = await FixtureLedger.open(workspace, key, reference.receipt, true);
     try {
       for (const entry of index.cases) {
         const proof = ledger.proof(entry.caseId);
@@ -338,6 +362,19 @@ export async function openCodingPacket(plan: ManualPlan, reference: ManualRefere
       ledger.close();
     }
   }
+  async function read(entry: CaseEntry) {
+    const data = await readFile(join(dir, caseFile(entry.caseId)));
+    if (digest(data) !== requireHash(entry.hash)) throw new Error('Manual case integrity check failed');
+    return JSON.parse(data.toString('utf8')) as ManualHandoff;
+  }
+  return { index, read };
+}
+
+export async function openCodingPacket(plan: ManualPlan, reference: ManualReference): Promise<CodingPacket> {
+  validateCases(plan.caseIds);
+  const key = planScopeHash(plan);
+  if (reference.scopeHash !== key) throw new Error('Manual handoff is stale for this scope');
+  const { index, read } = await openIndex(plan.workspace, reference, !!plan.verification, plan.caseIds);
   const allowed = new Set(plan.automationIds ?? plan.caseIds);
   const byId = new Map(index.cases.filter((entry) => allowed.has(entry.caseId)).map((entry) => [entry.caseId, entry]));
   return {
@@ -346,11 +383,42 @@ export async function openCodingPacket(plan: ManualPlan, reference: ManualRefere
     async readCase(id) {
       const entry = byId.get(id);
       if (!entry) throw new Error('Case is outside the approved manual plan');
-      const data = await readFile(join(dir, caseFile(id)));
-      if (digest(data) !== requireHash(entry.hash)) throw new Error('Manual case integrity check failed');
-      const record = JSON.parse(data.toString('utf8')) as ManualHandoff;
+      const record = await read(entry);
       validateRecord(plan.scope, id, record);
       return record;
     },
   };
+}
+
+// The host supplies a finished broker reference. A hint cannot serve as a coding packet.
+export async function readFeatureHint(
+  plan: Pick<ManualPlan, 'workspace' | 'scope'>,
+  reference: ManualReference,
+  caseId: string,
+  redact: (value: string) => string,
+) {
+  const hash = featureScopeHash(plan.scope);
+  const { index, read } = await openIndex(plan.workspace, reference, true);
+  const entry = index.cases.find((c) => c.caseId === caseId);
+  if (!entry || index.feature?.hash !== hash || !index.feature.caseIds.includes(caseId))
+    throw new Error('Case outside approved feature memory');
+  const record = await read(entry);
+  if (
+    record.caseId !== caseId ||
+    record.appBuild !== plan.scope.appBuild ||
+    record.outcome !== 'passed' ||
+    record.cleanup !== entry.cleanup ||
+    record.cleanupEvidence?.proofHash !== entry.cleanupProofHash
+  )
+    throw new Error('Feature evidence mismatch');
+  // Project only observed interactions. Text remains untrusted even after redaction.
+  const steps = compact(record, redact).steps.map(({ routeTemplate, action, locator, request }) => ({
+    routeTemplate,
+    action,
+    locator,
+    ...(request ? { request } : {}),
+  }));
+  if (!steps.length || steps.length > 64 || Buffer.byteLength(JSON.stringify(steps)) > 16384)
+    throw new Error('Feature hint outside the read budget');
+  return { version: 1, evidenceHash: entry.hash, steps };
 }

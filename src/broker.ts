@@ -30,6 +30,7 @@ export interface BrokerManifest {
   actions: BrokerAction[];
   casePlanHash?: string;
   reviewReceipt?: string;
+  featureScopeHash?: string;
 }
 export interface EffectAdapter {
   apply(action: Readonly<BrokerAction>, idempotencyKey: string, ownershipKey?: string): Promise<void>;
@@ -100,12 +101,18 @@ export function manifestDigest(m: BrokerManifest): string {
     m.cleanupUntil,
     m.actions.map((a) => [a.id, a.tool, a.destination, a.argsJson, a.kind, a.resource ?? null, a.optional ?? false]),
   ];
+  if (m.featureScopeHash !== undefined)
+    return digest(JSON.stringify([3, fields, m.casePlanHash ?? null, m.reviewReceipt ?? null, m.featureScopeHash]));
   if (m.casePlanHash !== undefined || m.reviewReceipt !== undefined)
     return digest(JSON.stringify([2, fields, m.casePlanHash ?? null, m.reviewReceipt ?? null]));
   return digest(JSON.stringify(fields));
 }
 function validateManifest(m: BrokerManifest, e: ChangeEnvelope) {
   if (
+    (m.featureScopeHash !== undefined &&
+      (e.phase !== 'explore' ||
+        typeof m.featureScopeHash !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(m.featureScopeHash))) ||
     !m.stream.trim() ||
     !Number.isSafeInteger(m.maxEffects) ||
     m.maxEffects < 0 ||
@@ -130,7 +137,19 @@ function validateManifest(m: BrokerManifest, e: ChangeEnvelope) {
       (a.optional !== undefined && typeof a.optional !== 'boolean')
     )
       throw new Error('Invalid action');
-    JSON.parse(a.argsJson);
+    const args = JSON.parse(a.argsJson);
+    if (a.tool === 'feature.read') {
+      if (a.kind !== 'ordinary' || !m.featureScopeHash)
+        throw new Error('Feature read requires an enrolled exploration');
+      if (
+        !args ||
+        Object.keys(args).length !== 3 ||
+        !['receipt', 'indexHash'].every((k) => typeof args[k] === 'string' && /^[a-f0-9]{64}$/.test(args[k])) ||
+        typeof args.caseId !== 'string' ||
+        !args.caseId.trim()
+      )
+        throw new Error('Invalid feature read');
+    }
     if (a.kind === 'ordinary') {
       if (a.resource !== undefined) throw new Error('Unexpected owned resource');
     } else {
@@ -805,6 +824,36 @@ export class LocalApprovalBroker implements ReceiptStore {
       }
     });
   }
+  // Operator-only discovery for a draft. Return opaque references, never case data or a worker-facing listing.
+  featureHistory(project: string, featureHash: string, limit = 10) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50 || !/^[a-f0-9]{64}$/.test(featureHash))
+      throw new Error('Invalid feature history query');
+    return this.db
+      .prepare(
+        `SELECT receipt, json_extract(manual,'$.indexHash') AS indexHash FROM runs
+      WHERE state='finished' AND revoked=0 AND outcome='accepted' AND json_extract(envelope,'$.phase')='explore'
+      AND json_extract(envelope,'$.project')=? AND json_extract(manifest,'$.featureScopeHash')=?
+      AND json_extract(manual,'$.receipt')=receipt ORDER BY rowid DESC LIMIT ?`,
+      )
+      .all(project, featureHash, limit)
+      .map((row) => ({ receipt: String(row.receipt), indexHash: String(row.indexHash) }));
+  }
+
+  // Host only. Every read names one immutable source rather than following a moving latest pointer.
+  featureReference(project: string, featureHash: string, receipt: string, indexHash: string): ManualReference {
+    const row = this.db
+      .prepare(
+        `SELECT manual FROM runs WHERE receipt=? AND state='finished'
+      AND revoked=0 AND outcome='accepted' AND json_extract(envelope,'$.phase')='explore'
+      AND json_extract(envelope,'$.project')=? AND json_extract(manifest,'$.featureScopeHash')=?`,
+      )
+      .get(receipt, project, featureHash);
+    const reference: ManualReference | null = row && JSON.parse(String(row.manual));
+    if (!reference || reference.receipt !== receipt || reference.indexHash !== indexHash)
+      throw new Error('Accepted feature source required');
+    return reference;
+  }
+
   /** Read only the outcome of an enrolled stream. Never export its manifest or action IDs. */
   receiptState(project: string, stream: string, receipt: string) {
     const row = this.db

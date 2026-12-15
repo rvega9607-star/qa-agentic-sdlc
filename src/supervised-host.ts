@@ -3,7 +3,13 @@ import { requiredPlanningActions } from './planning-tasks.ts';
 import { LocalApprovalBroker, manifestDigest, type BrokerAction, type BrokerManifest } from './broker.ts';
 import { EvidenceJournal, type RunTicket } from './evidence.ts';
 import type { CaseFixtures, OwnedFixture } from './fixture-ledger.ts';
-import type { CodingPacket, ManualPlan, ManualReference } from './manual-memory.ts';
+import {
+  featureScopeHash,
+  readFeatureHint,
+  type CodingPacket,
+  type ManualPlan,
+  type ManualReference,
+} from './manual-memory.ts';
 import { dispatchApproved, owners, type PhaseOutcome, type ReceiptStore, type RecoveryRoute } from './orchestrator.ts';
 import { verifyCaseArtifact, type CaseArtifact, type ReviewArtifact } from './phase-artifacts.ts';
 import { cleanRun, type ChangeEnvelope, type Evidence, type Phase, type RunTarget } from './policy.ts';
@@ -66,6 +72,7 @@ export interface WorkerTask {
   revision: string;
   sha: string;
   caseId?: string;
+  feature?: string;
   automationIds?: readonly string[];
   actionIds: readonly string[];
   ticket?: RunTicket;
@@ -175,6 +182,22 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
         if (!manual || typeof manual.redactText !== 'function' || !Array.isArray(manual.allocations))
           throw new Error('Verified fixture configuration required');
         const { plan, allocations, redactText } = manual;
+        if (e.phase === 'explore') {
+          const scope = plan.scope;
+          const expected = scope.memory === undefined ? undefined : featureScopeHash(scope);
+          if (manifest.featureScopeHash !== expected) throw new Error('Feature scope differs from signed manifest');
+          if (scope.memory) {
+            const story = await resolvers.reviewedStory?.(e);
+            const team = draft.teamApproval;
+            if (
+              !story ||
+              story.feature !== scope.feature ||
+              (team && (team.tenant !== scope.memory.tenant || team.environment !== scope.environment)) ||
+              (['project', 'provider', 'key', 'revision'] as const).some((k) => story.ref[k] !== scope.story[k])
+            )
+              throw new Error('Feature differs from reviewed source or deployment');
+          }
+        }
         const anchor = broker.casePlanAnchor(manifest.stream);
         if (
           anchor.project !== e.project ||
@@ -295,6 +318,9 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
         )
           throw new Error('Untrusted worker grant or model profile');
         const allowed = new Set(grant.actionIds);
+        const requiredReads = new Set(
+          manifest.actions.filter((a) => a.tool === 'feature.read' && !a.optional).map((a) => a.id),
+        );
         async function currentGrant(id: string) {
           const current = await resolvers.grant(e, role);
           if (
@@ -319,14 +345,27 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
           sha: e.candidateSha,
           ...(role === 'reviewer' ? { requestHash: e.artifactSha256, receipt } : {}),
           caseId: context.caseId,
+          ...(mode === 'feature-map' ? { feature: manual?.plan.scope.feature } : {}),
           ...(context.packet ? { automationIds: Object.freeze([...context.packet.caseIds]) } : {}),
           ticket: context.ticket ? structuredClone(context.ticket) : undefined,
           actionIds: Object.freeze([...allowed]),
         });
+        function checkResultGrant() {
+          broker.assertTeamAuthorization(receipt);
+          const status = broker.status(receipt);
+          if (!active || status.state !== 'active' || status.revoked || now().getTime() >= Date.parse(e.expiresAt))
+            throw new Error('Worker result grant expired');
+        }
         const invoke = async (id: string) => {
           const action = actions.get(id);
           if (!active || !allowed.has(id) || !action || action.kind === 'cleanup')
             throw new Error('Action outside worker assignment');
+          if (
+            action.tool === 'feature.read' &&
+            (role !== 'feature-expert' || mode !== 'feature-map' || !manual || !manifest.featureScopeHash)
+          )
+            throw new Error('Feature read outside approved mapping');
+          if (action.tool === 'feature.read') allowed.delete(id);
           if (action.tool === 'manual.read-case' && (role !== 'coder' || !context.packet))
             throw new Error('Case read outside approved authoring');
           if (action.tool === 'qa.task.ensure') throw new Error('Only the host provisions reviewed QA tasks');
@@ -347,10 +386,19 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
             throw new Error('Case is outside the approved automation selection');
           await broker.invoke(receipt, id);
           await currentGrant(id);
-          broker.assertTeamAuthorization(receipt);
-          const status = broker.status(receipt);
-          if (!active || status.state !== 'active' || status.revoked || now().getTime() >= Date.parse(e.expiresAt))
-            throw new Error('Worker result grant expired');
+          checkResultGrant();
+          if (action.tool === 'feature.read') {
+            const args = JSON.parse(action.argsJson);
+            const source = () =>
+              broker.featureReference(e.project, manifest.featureScopeHash!, args.receipt, args.indexHash);
+            const hint = await readFeatureHint(manual!.plan, source(), args.caseId, manual!.redactText);
+            await currentGrant(id);
+            await candidate();
+            checkResultGrant();
+            source();
+            requiredReads.delete(id);
+            return hint;
+          }
           if (action.tool === 'manual.read-case') {
             const { caseId } = JSON.parse(action.argsJson);
             if (role !== 'coder' || !context.packet || typeof caseId !== 'string')
@@ -367,7 +415,13 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
           broker.assertTeamAuthorization(receipt);
           const result = await options.worker(task, (id) => {
             if (pending) return Promise.reject(new Error('Wait for the current worker action to complete'));
-            const effect = invoke(id);
+            // Capture the classification before invoke consumes this one-use grant.
+            const featureRead = mode === 'feature-map' && allowed.has(id) && actions.get(id)?.tool === 'feature.read';
+            const effect = invoke(id).catch((error: unknown) => {
+              // Filesystem and redactor failures can contain private paths, IDs or observation text.
+              if (featureRead) throw new Error('Feature evidence unavailable');
+              throw error;
+            });
             pending = effect;
             effect.then(
               () => {
@@ -380,6 +434,8 @@ export function createSupervisedHost(options: SupervisedHostOptions) {
             return effect;
           });
           if (pending) throw new Error('Worker returned with an outstanding action');
+          if (mode === 'feature-map' && result?.outcome === 'accepted' && requiredReads.size)
+            throw new Error('Required feature evidence was not delivered');
           checkOutcome(result?.outcome);
           return result;
         } finally {
