@@ -100,6 +100,7 @@ test('malformed records, overlapping identities, swapped signatures and altered 
   assert.throws(
     () => s.journal.recordRun(ticket, evidence, report, sign(null, signed, s.keys.local.privateKey)),
     /Untrusted/,
+    'run signature must reject a different lane',
   );
   const good = sign(null, signed, s.keys.ci.privateKey);
   assert.throws(() => s.journal.recordRun(ticket, evidence, Buffer.from('edited'), good), /Untrusted/);

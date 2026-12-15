@@ -41,3 +41,7 @@ To inspect existing duplicate windows, use `node quality/check.mjs duplicates --
 ## Require the checks
 
 The main verification workflow calls the four quality jobs and the synthetic browser pilot on every pull request or push targeting main. The required **QA core policy tests** check succeeds only when the offline contracts, all four quality jobs and the browser pilot succeed. Failed, cancelled and skipped dependencies block the aggregate. A team adopting this template must require the aggregate in its own branch ruleset. Manual runs of the quality workflow are also available.
+
+## Signature regression checks
+
+The offline policy suite includes three targeted mutation tests. Run `node --test checks/signature-mutations.test.ts` to reproduce them. Each probe copies the relevant suite and core to a temporary directory, runs a clean control, then disables one signature check in that copy. The reviewer, owner and run-evidence checks must each fail at the expected assertion (3 of 3). An unrelated crash, a missing mutation target or a surviving mutation fails the probe. Keep the target strings aligned with the corresponding verification calls during refactors. This measures those three controls only.
