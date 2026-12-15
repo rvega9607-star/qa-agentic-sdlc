@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@playwright/test": ["../pilot/node_modules/@playwright/test/index.d.ts"]
+    }
+  },
+  "include": [
+    "../pilot/draft-fixture.ts",
+    "../pilot/tests/**/*.ts",
+    "../pilot/controls/**/*.ts",
+    "../pilot/owned-draft.test.ts",
+    "../pilot/playwright.config.ts",
+    "../reference/tests/**/*.ts",
+    "../reference/playwright.config.ts"
+  ]
+}

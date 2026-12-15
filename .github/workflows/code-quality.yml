@@ -39,6 +39,11 @@ jobs:
           package-manager-cache: false
       - name: Install locked quality tools
         run: npm ci --prefix quality --ignore-scripts --no-audit --no-fund
+      - name: Check the pilot and reference Playwright types
+        if: matrix.check == 'types'
+        run: |
+          npm ci --prefix pilot --ignore-scripts --no-audit --no-fund
+          node quality/node_modules/typescript/bin/tsc --project quality/tsconfig.playwright.json
       - name: Verify the clone detector
         if: matrix.check == 'duplicates'
         run: node --test quality/clones.test.mjs

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "node run.ts",
-    "test:contracts": "node --test contracts.test.ts"
+    "test:contracts": "node --test contracts.test.ts owned-draft.test.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

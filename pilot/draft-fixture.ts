@@ -1,57 +1,34 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import { parameter } from 'allure-js-commons';
 import { caseFromTitle } from './catalog.ts';
+import { withOwnedDraft, type Draft } from '../reference/tests/api/owned-draft.ts';
+import { DraftList, DraftPage } from '../reference/tests/pages/draft-page.ts';
 
-class DraftPage {
-  readonly title: Locator;
-  readonly feedback: Locator;
-  readonly error: Locator;
-  private readonly page: Page;
-
-  constructor(page: Page) {
-    this.page = page;
-    this.title = page.getByRole('textbox', { name: 'Title' });
-    this.feedback = page.getByRole('status');
-    this.error = page.getByRole('alert');
-  }
-  async open(id: string) { await this.page.goto('/drafts/' + id); }
-  async selectFromList(title: string) {
-    await this.page.getByRole('link', { name: 'All drafts', exact: true }).click();
-    await this.page.getByRole('link', { name: title, exact: true }).click();
-  }
-  async save(title: string) {
-    await this.title.fill(title);
-    await this.page.getByRole('button', { name: 'Save' }).click();
-  }
-}
-
-type Draft = { id: string; initialTitle: string; editor: DraftPage };
-export const test = base.extend<{ draft: Draft }>({
-  draft: async ({ request, context, page, baseURL }, use, info) => {
-    if (!baseURL) throw new Error('A loopback origin is required');
+type Fixtures = { draft: Draft; editor: DraftPage; list: DraftList };
+export const test = base.extend<Fixtures>({
+  draft: async ({ request, context, baseURL }, use, info) => {
+    if (!baseURL || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL)) throw new Error('A loopback origin is required');
     await parameter('PilotAttempt', String(info.retry));
     await parameter('PilotRun', basename(process.env.PILOT_RUN_DIR!));
-    const id = randomUUID();
-    const initialTitle = 'Example ' + id;
     const headers = { 'X-Pilot-Owner': randomUUID(), 'X-Pilot-Case': caseFromTitle(info.title) };
-    const path = '/api/drafts/' + id;
-    await context.route('**/*', route => new URL(route.request().url()).origin === baseURL
-      ? route.continue() : route.abort());
+    await context.route('**/*', (route) =>
+      new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort(),
+    );
     await context.setExtraHTTPHeaders(headers);
-    try {
-      const seeded = await request.put(path, { headers, data: { title: initialTitle }, maxRedirects: 0 });
-      expect(seeded.status()).toBe(201);
-      const editor = new DraftPage(page);
-      await editor.open(id);
-      await expect(editor.title).toHaveValue(initialTitle);
-      await use({ id, initialTitle, editor });
-    } finally {
-      const removed = await request.delete(path, { headers, maxRedirects: 0 });
-      expect([204, 404]).toContain(removed.status());
-      const absent = await request.get(path, { headers, maxRedirects: 0 });
-      expect(absent.status()).toBe(404);
-    }
+    await withOwnedDraft(request, '/api/drafts', headers, use);
+  },
+  editor: async ({ page, draft }, use) => {
+    const editor = new DraftPage(page);
+    await editor.open(draft.id);
+    await expect(editor.title).toHaveValue(draft.title);
+    await use(editor);
+  },
+  list: async ({ page, draft }, use) => {
+    // Depend on the same lease and context, even when the list is requested on its own.
+    void draft;
+    await use(new DraftList(page));
   },
 });
+export { expect };

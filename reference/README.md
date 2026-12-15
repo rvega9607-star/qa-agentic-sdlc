@@ -17,3 +17,5 @@ The [proposed dispatch interface](workflows/qa.yml.proposed) is outside the acti
 ## Allure evidence
 
 Create a fresh directory per run and generate the report from that directory with the pinned CLI. Generate a readable report for failed tests as well. Raw Playwright JSON and Allure data may contain parameter values, titles, stacks and paths. Publish a regenerated report that includes only approved case IDs, counts, durations and categories. Keep screenshots, videos, traces and raw reports private according to the manifest.
+
+The [browser pilot](../docs/qa-pilot.md#where-a-change-belongs) imports this directory's editor, list and API client. Its separate fixture binds the synthetic loopback origin and owner headers. The reference adapter requires a tenant-scoped HTTP context, a UI identity that can access the seeded draft and a fixture API that returns 200 on the owner read before deletion and 404 after cleanup. Keep the adapter specific to the project.
