@@ -11,7 +11,13 @@ import {
   type StoryPlan,
 } from '../src/policy.ts';
 import { dispatchApproved, type ReceiptStore, type PhaseOutcome } from '../src/orchestrator.ts';
-import { reviewBytes, reviewRequestHash, type ReviewArtifact, type ReviewVerdict } from '../src/phase-artifacts.ts';
+import {
+  reviewBytes,
+  reviewRequestHash,
+  type ReviewArtifact,
+  type ReviewRequest,
+  type ReviewVerdict,
+} from '../src/phase-artifacts.ts';
 
 const owner = generateKeyPairSync('ed25519');
 const reviewer = generateKeyPairSync('ed25519');
@@ -109,7 +115,7 @@ test('case acceptance is tied to the signed plan, exact source criteria and case
     /case plan/,
   );
 });
-test('independent technical review is bound to the exact diff, docs and criterion oracle', async () => {
+function signedReview(overrides: Partial<ReviewRequest> = {}, change?: (v: ReviewVerdict) => void) {
   const request = {
     author: 'coder',
     authorKey: coder.publicKey,
@@ -119,60 +125,119 @@ test('independent technical review is bound to the exact diff, docs and criterio
     storyHash: digest('story'),
     diffHash: digest('patch'),
     documentationHash: digest('docs'),
+    ...overrides,
   };
   const e = decision('review', reviewRequestHash(decision('review'), request));
   const verdict: ReviewVerdict = {
     version: 1,
-    project: 'sample',
-    storyRevision: '42@7',
-    candidateSha: reviewedSha,
+    project: e.project,
+    storyRevision: e.storyRevision,
+    candidateSha: e.candidateSha,
     requestHash: e.artifactSha256,
     receipt: digest(approvalBytes(e)),
-    storyHash: digest('story'),
-    diffHash: digest('patch'),
-    documentationHash: digest('docs'),
-    reviewer: 'reviewer',
+    storyHash: request.storyHash,
+    diffHash: request.diffHash,
+    documentationHash: request.documentationHash,
+    reviewer: request.trustedReviewer,
     criteria: [{ id: 'AC-1', passed: true, oracle: 'Title remains saved', evidence: 'assertion-1' }],
     blockingFindings: [],
   };
-  let artifact: ReviewArtifact | undefined;
-  const run = await dispatchApproved(
+  change?.(verdict);
+  const artifact: ReviewArtifact = {
+    ...request,
+    verdict,
+    signature: sign(null, reviewBytes(verdict), reviewer.privateKey),
+  };
+  return { e, artifact };
+}
+
+function review(e: ChangeEnvelope, artifact: ReviewArtifact) {
+  return dispatch(e, {
+    async reviewArtifact() {
+      return artifact;
+    },
+  });
+}
+
+test('a single changed reviewer signature returns an otherwise valid review to author', async () => {
+  const { e, artifact } = signedReview();
+  let dispatched = false;
+  const control = await dispatchApproved(
     e,
     sign(null, approvalBytes(e), owner.privateKey),
     owner.publicKey,
     {
       ...host,
       async reviewArtifact() {
-        return artifact!;
+        assert.ok(dispatched);
+        return artifact;
       },
     },
     {
       async applyExact() {
-        artifact = { ...request, verdict, signature: sign(null, reviewBytes(verdict), reviewer.privateKey) };
+        dispatched = true;
         return 'accepted';
       },
     },
     new Date('2026-12-10'),
   );
-  assert.equal(run.next, 'pull-request');
-  const issued = artifact!;
+  assert.equal(control.next, 'pull-request');
+  const signature = Buffer.from(artifact.signature);
+  signature[0] = signature[0]! ^ 1;
+  const result = await review(e, { ...artifact, signature });
+  assert.equal(result.next, 'author', 'reviewer signature must block dispatch');
+  assert.equal(result.outcome, 'failed');
+});
+
+test('independent review rejects drift in the request after owner approval', async () => {
+  const { e, artifact } = signedReview();
   for (const change of [
     { diffHash: digest('updated assertion') },
     { authorKey: reviewer.publicKey },
     { sourceCriteria: ['AC-2'] },
+    { author: 'different-coder' },
   ]) {
-    assert.equal(
-      (
-        await dispatch(e, {
-          async reviewArtifact() {
-            return { ...issued, ...change };
-          },
-        })
-      ).next,
-      'author',
-    );
+    assert.equal((await review(e, { ...artifact, ...change })).next, 'author');
   }
 });
+
+// Sign after changing each input so a bad signature cannot hide a missing business check.
+const changes: Record<string, (v: ReviewVerdict) => void> = {
+  version: (v) => Object.assign(v, { version: 2 }),
+  project: (v) => (v.project = 'another'),
+  revision: (v) => (v.storyRevision = '42@8'),
+  candidate: (v) => (v.candidateSha = mergedSha),
+  receipt: (v) => (v.receipt = receipt),
+  request: (v) => (v.requestHash = digest('another request')),
+  reviewer: (v) => (v.reviewer = 'other reviewer'),
+  story: (v) => (v.storyHash = digest('another story')),
+  diff: (v) => (v.diffHash = digest('another diff')),
+  documentation: (v) => (v.documentationHash = digest('another guide')),
+  criterion: (v) => (v.criteria[0]!.id = 'AC-2'),
+  result: (v) => (v.criteria[0]!.passed = false),
+  oracle: (v) => (v.criteria[0]!.oracle = ' '),
+  evidence: (v) => (v.criteria[0]!.evidence = ' '),
+  blocker: (v) => v.blockingFindings.push('unresolved'),
+};
+for (const [field, change] of Object.entries(changes)) {
+  test('rejects an independently signed verdict with invalid ' + field, async () => {
+    const { e, artifact } = signedReview({}, change);
+    assert.equal((await review(e, artifact)).next, 'author');
+  });
+}
+
+for (const [field, override] of Object.entries({
+  'shared key': { authorKey: reviewer.publicKey },
+  'shared identity': { author: 'reviewer' },
+  'blank author': { author: ' ' },
+  'blank reviewer': { trustedReviewer: ' ' },
+  'malformed digest': { storyHash: 'story' },
+})) {
+  test('rejects a fully signed review request with ' + field, async () => {
+    const { e, artifact } = signedReview(override);
+    assert.equal((await review(e, artifact)).next, 'author');
+  });
+}
 test('squash requires gated local, CI and health on the merged SHA; drift blocks deployment', async () => {
   const checked: Phase[] = [];
   const final = { approvedMergeSha: mergedSha, branchHead: mergedSha };

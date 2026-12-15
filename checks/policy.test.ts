@@ -60,7 +60,7 @@ const scope: ChangeEnvelope = {
 };
 const signature = sign(null, approvalBytes(scope), privateKey);
 const today = new Date('2026-12-10T00:00:00Z');
-test('validates an exact decision and rejects phase, SHA, owner, scope or signature changes', () => {
+test('validates an exact decision and rejects phase, SHA, owner or scope changes', () => {
   assert.equal(checkDecision(scope, signature, publicKey, today), digest(approvalBytes(scope)));
   for (const change of [
     { phase: 'deploy' as const },
@@ -71,7 +71,13 @@ test('validates an exact decision and rejects phase, SHA, owner, scope or signat
   ]) {
     assert.throws(() => checkDecision({ ...scope, ...change }, signature, publicKey, today));
   }
-  assert.throws(() => checkDecision(scope, signature, generateKeyPairSync('ed25519').publicKey, today));
+});
+test('rejects a valid decision signed with a key other than the trusted owner key', () => {
+  assert.throws(
+    () => checkDecision(scope, signature, generateKeyPairSync('ed25519').publicKey, today),
+    /Owner signature/,
+    'owner signature must reject a different key',
+  );
 });
 test('rejects expiry and orphaned non-initial approvals', () => {
   assert.throws(() => checkDecision(scope, signature, publicKey, new Date(scope.expiresAt)));
