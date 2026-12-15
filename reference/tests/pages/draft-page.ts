@@ -1,13 +1,19 @@
 import type { Page } from '@playwright/test';
 
 export class DraftPage {
-  readonly page: Page;
+  private readonly page: Page;
   constructor(page: Page) {
     this.page = page;
   }
-  get title() { return this.page.getByRole('textbox', { name: 'Title' }); }
-  get confirmation() { return this.page.getByRole('status'); }
-  get error() { return this.page.getByRole('alert'); }
+  get title() {
+    return this.page.getByRole('textbox', { name: 'Title' });
+  }
+  get confirmation() {
+    return this.page.getByRole('status');
+  }
+  get error() {
+    return this.page.getByRole('alert');
+  }
   async open(id: string) {
     await this.page.goto('/drafts/' + encodeURIComponent(id));
   }
@@ -18,10 +24,17 @@ export class DraftPage {
 }
 
 export class DraftList {
-  readonly page: Page;
+  private readonly page: Page;
   constructor(page: Page) {
     this.page = page;
   }
-  async open() { await this.page.goto('/drafts'); }
-  async select(title: string) { await this.page.getByRole('link', { name: title, exact: true }).click(); }
+  async openFromEditor() {
+    await this.page.getByRole('link', { name: 'All drafts', exact: true }).click();
+  }
+  async open() {
+    await this.page.goto('/drafts');
+  }
+  async select(title: string) {
+    await this.page.getByRole('link', { name: title, exact: true }).click();
+  }
 }

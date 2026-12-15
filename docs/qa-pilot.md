@@ -64,3 +64,16 @@ The integrated GitHub check fails if the actual candidate suite misses the defec
 The script declares Playwright tags through `caseDetails(source, caseId, profile)`. Preserve the provider's original PBI, US, PRU, Jira key or other canonical identifier. The source and case tags use URL encoding for whitespace and punctuation. The annotation retains the exact provider, project, key and revision. Populate the profile during case design from the feature's impact and the story's acceptance criteria.
 
 Mark a complete user journey E2E. Mark a high-criticality core path Smoke. Mark medium/high change risk or a known defect Regression. Tags can overlap. Low-risk focused checks can have just their trace tags. Discovery and the Playwright result reader check the pilot catalog for exact tag membership. Smoke and Regression selection use that same catalog. For example, D17-E1 carries `@source:DRAFT-17`, `@case:D17-E1`, `@e2e`, `@smoke` and `@regression`.
+
+## Where a change belongs
+
+The pilot runs the same [page objects](../reference/tests/pages/draft-page.ts) and [owned draft client](../reference/tests/api/owned-draft.ts) that teams copy from the reference. Install the locked tools in both `quality` and `pilot`, then run `node quality/node_modules/typescript/bin/tsc --project quality/tsconfig.playwright.json` from the root. CI checks the shared code, both fixture adapters, configs, specs and negative control in the TypeScript job.
+
+| Layer | Responsibility |
+| --- | --- |
+| API client | Allocate a fresh ID, create the record, confirm owner visibility, retire it in `finally` and confirm absence. Disable redirects on all fixture requests. |
+| Test fixtures | Own one lease per test, bind headers to the isolated context and construct the editor and list on its page. Only the synthetic adapter initializes the editor automatically. |
+| Page objects | Keep locators and UI actions on the page that owns them. Extract a component when a widget is shared. |
+| Specs | Keep case tags, expected behavior and the persistence assertion visible to the reviewer. The weak control stays outside the candidate suite. |
+
+Run `npm run test:contracts --prefix pilot` to exercise overlapping owners, an interrupted create, invisible seed, failed test, rejected cleanup and a record still visible after deletion. A hard process stop can skip JavaScript teardown. The pilot also checks the independent server count. Persistent tenants require the [fixture journal and recovery adapter](manual-handoffs.md).
